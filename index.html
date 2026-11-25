@@ -220,6 +220,10 @@
     <section id="screen-workout" class="hidden space-y-4">
       <div class="bg-[#111620] rounded-2xl p-4 tactical-border space-y-3">
         <input type="text" id="activeWorkoutName" value="Treino Personalizado" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-sm font-bold text-white focus:outline-none focus:border-brand-lime" />
+        <label for="activeWorkoutDate" class="block space-y-1">
+          <span class="text-[10px] font-mono uppercase text-slate-400">Data em que o treino foi realizado</span>
+          <input type="date" id="activeWorkoutDate" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-brand-lime" />
+        </label>
         
         <div class="flex gap-2">
           <select id="workoutTemplateSelect" onchange="if(this.value) loadTemplateIntoWorkout(this.value)" class="flex-1 bg-slate-900 border border-slate-800 text-xs font-mono text-slate-300 rounded-xl p-2 focus:outline-none">

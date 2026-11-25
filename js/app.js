@@ -177,6 +177,8 @@ function getExerciseDB() {
 
 document.addEventListener("DOMContentLoaded", async () => {
   populateExerciseSuggestions();
+  const workoutDateInput = document.getElementById("activeWorkoutDate");
+  if (workoutDateInput) workoutDateInput.value = getLocalWorkoutDate();
   await checkSession();
 });
 
@@ -650,39 +652,71 @@ function renderWorkoutsHistory() {
   if (!container) return;
   container.innerHTML = "";
 
-  if (state.workouts.length === 0) {
+  if (!state.workouts || state.workouts.length === 0) {
     container.innerHTML = `<div class="p-4 text-center text-[11px] font-mono text-slate-500">Nenhum treino concluído ainda.</div>`;
     return;
   }
 
-  [...state.workouts].reverse().slice(0, 5).forEach(wk => {
-    const exercisesCount = wk.exercises ? wk.exercises.length : 0;
-    const durationMin = wk.duration_min || 50;
-    
-    let formattedDate = wk.date || 'Recente';
-    if (wk.date && wk.date.includes('-')) {
-      const parts = wk.date.split('-');
-      if (parts.length === 3) formattedDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
-    }
+  [...state.workouts]
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")))
+    .forEach(wk => {
+      const exercises = Array.isArray(wk.exercises) ? wk.exercises : [];
+      const exercisesCount = exercises.length;
+      const durationMin = wk.duration_min || 50;
+      const formattedDate = formatWorkoutDate(wk.date);
+      const safeName = escapeEvaluationText(wk.name || "Treino realizado");
 
-    const div = document.createElement("div");
-    div.className = "bg-slate-900/80 p-3 rounded-xl tactical-border flex justify-between items-center text-xs font-mono";
-    div.innerHTML = `
-      <div class="space-y-0.5">
-        <p class="font-bold text-white uppercase">${wk.name}</p>
-        <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
-          <span>${formattedDate}</span>
-          <span>·</span>
-          <span>${durationMin} min</span>
-        </div>
-      </div>
-      <div class="text-right space-y-0.5">
-        <span class="text-brand-lime font-bold block">${(wk.total_volume_kg || 0).toLocaleString('pt-BR')} kg</span>
-        <span class="text-[10px] text-slate-400 block">${exercisesCount} ${exercisesCount === 1 ? 'exercício' : 'exercícios'}</span>
-      </div>
-    `;
-    container.appendChild(div);
-  });
+      const exerciseDetails = exercises.length
+        ? exercises.map((ex, exIndex) => {
+            const sets = Array.isArray(ex.sets) ? ex.sets : [];
+            const isCardio = ex.type === "cardio" || isCardioExercise(ex.name);
+            const setDetails = sets.length ? sets.map((set, setIndex) => {
+              if (isCardio) {
+                const minutes = Number(set.timeMin || 0);
+                const seconds = Number(set.timeSec || 0);
+                const distance = Number(set.distanceKm || 0);
+                const calories = Number(set.calories || 0);
+                return `<div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-400">
+                  <span>Etapa ${setIndex + 1}</span><span>${minutes}min ${seconds}s</span>
+                  <span>${distance.toLocaleString("pt-BR")} km</span>
+                  ${calories ? `<span>${calories} kcal</span>` : ""}
+                  <span class="${set.completed ? "text-brand-lime" : "text-slate-500"}">${set.completed ? "Concluído" : "Não concluído"}</span>
+                </div>`;
+              }
+              return `<div class="flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-400">
+                <span>Série ${setIndex + 1}</span>
+                <span>${Number(set.weight || 0).toLocaleString("pt-BR")} kg</span>
+                <span>${Number(set.reps || 0)} reps</span>
+                <span class="${set.completed ? "text-brand-lime" : "text-slate-500"}">${set.completed ? "Concluída" : "Não concluída"}</span>
+              </div>`;
+            }).join("") : '<p class="text-[10px] text-slate-500">Sem detalhes de séries registrados.</p>';
+            return `<article class="rounded-lg bg-slate-950/70 p-2.5 space-y-1.5">
+              <p class="text-[11px] font-bold text-white">${exIndex + 1}. ${escapeEvaluationText(ex.name || "Exercício")}</p>
+              ${setDetails}
+            </article>`;
+          }).join("")
+        : '<p class="text-[10px] text-slate-500">Este registro não possui exercícios detalhados.</p>';
+
+      const div = document.createElement("details");
+      div.className = "bg-slate-900/80 p-3 rounded-xl tactical-border text-xs font-mono";
+      div.innerHTML = `
+        <summary class="flex justify-between items-center gap-3 cursor-pointer list-none">
+          <div class="space-y-0.5 min-w-0">
+            <p class="font-bold text-white uppercase truncate">${safeName}</p>
+            <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
+              <span>${formattedDate}</span><span>·</span><span>${durationMin} min</span>
+            </div>
+          </div>
+          <div class="text-right space-y-0.5 shrink-0">
+            <span class="text-brand-lime font-bold block">${Number(wk.total_volume_kg || 0).toLocaleString("pt-BR")} kg</span>
+            <span class="text-[10px] text-slate-400 block">${exercisesCount} ${exercisesCount === 1 ? "exercício" : "exercícios"}</span>
+            <span class="text-[9px] text-brand-lime">VER DETALHES ▼</span>
+          </div>
+        </summary>
+        <div class="mt-3 pt-3 border-t border-slate-800 space-y-2">${exerciseDetails}</div>
+      `;
+      container.appendChild(div);
+    });
 }
 
 function renderProfileStats() {
@@ -1680,6 +1714,17 @@ function toggleSetComplete(exIdx, setIdx) {
   renderActiveWorkout();
 }
 
+function getLocalWorkoutDate() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function formatWorkoutDate(dateValue) {
+  if (!dateValue) return "Data não informada";
+  const parts = String(dateValue).slice(0, 10).split("-");
+  return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : String(dateValue);
+}
+
 async function finishActiveWorkout() {
   if (state.activeWorkout.exercises.length === 0) {
     FORJA.notify("Adicione pelo menos um exercício antes de concluir o treino!");
@@ -1700,7 +1745,7 @@ async function finishActiveWorkout() {
   const workoutPayload = {
     user_id: state.user ? state.user.id : null,
     name: document.getElementById("activeWorkoutName").value.trim() || "Treino Concluído",
-    date: new Date().toISOString().split('T')[0],
+    date: document.getElementById("activeWorkoutDate")?.value || getLocalWorkoutDate(),
     total_volume_kg: totalVolume,
     exercises: state.activeWorkout.exercises
   };
@@ -1722,6 +1767,8 @@ Volume total: ${totalVolume} kg
 +150 XP acumulados!`);
 
   state.activeWorkout = { name: "Treino Personalizado", exercises: [] };
+  const workoutDateInput = document.getElementById("activeWorkoutDate");
+  if (workoutDateInput) workoutDateInput.value = getLocalWorkoutDate();
   renderAll();
   switchTab('home');
 }
