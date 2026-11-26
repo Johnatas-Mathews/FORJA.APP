@@ -225,14 +225,19 @@
           <input type="date" id="activeWorkoutDate" class="w-full bg-slate-900 border border-slate-800 rounded-xl p-2.5 text-sm text-white focus:outline-none focus:border-brand-lime" />
         </label>
         
-        <div class="flex gap-2">
-          <select id="workoutTemplateSelect" onchange="if(this.value) loadTemplateIntoWorkout(this.value)" class="flex-1 bg-slate-900 border border-slate-800 text-xs font-mono text-slate-300 rounded-xl p-2 focus:outline-none">
-            <option value="">Carregar de uma Ficha...</option>
-          </select>
-          <button type="button" onclick="openExerciseLibraryModal('workout')" class="px-3 py-2 bg-slate-800 text-brand-lime font-mono font-bold text-xs rounded-xl hover:bg-slate-700">
-            + Arsenal
-          </button>
-        </div>
+              <div class="flex w-full min-w-0 items-center gap-2">
+        <select id="workoutTemplateSelect"
+          onchange="if(this.value) loadTemplateIntoWorkout(this.value)"
+          class="flex-1 min-w-0 w-0 bg-slate-900 border border-slate-800 text-xs font-mono text-slate-300 rounded-xl p-2 focus:outline-none">
+          <option value="">Carregar de uma Ficha...</option>
+        </select>
+      
+        <button type="button"
+          onclick="openExerciseLibraryModal('workout')"
+          class="shrink-0 whitespace-nowrap px-3 py-2 bg-slate-800 text-brand-lime font-mono font-bold text-xs rounded-xl hover:bg-slate-700">
+          + Arsenal
+        </button>
+      </div>
       </div>
 
       <!-- Widget de Cronômetro de Descanso -->
