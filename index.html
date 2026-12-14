@@ -56,6 +56,17 @@
       transition: all .18s ease;
     }
     .library-filter-chip:hover { border-color: rgba(163,230,53,.45); color: #fff; }
+    .library-group-row, .library-subgroup-row {
+      display: flex; align-items: center; gap: .5rem; width: 100%;
+      overflow-x: auto; overflow-y: hidden; padding: 2px 1px 7px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .library-group-row::-webkit-scrollbar, .library-subgroup-row::-webkit-scrollbar { display: none; }
+    .library-subgroup-row {
+      margin-top: .15rem; padding: .55rem .1rem .2rem;
+      border-top: 1px solid rgba(100,116,139,.18);
+    }
+    .library-subgroup-chip { padding: .45rem .75rem; font-size: 9px; }
     .library-filter-chip.is-active {
       color: #0a0d14; background: #a3e635; border-color: #a3e635;
       box-shadow: 0 0 16px rgba(163,230,53,.2);
@@ -208,9 +219,14 @@
           <h2 class="text-lg font-display font-extrabold text-white">Fichas de Treino</h2>
           <p class="text-xs text-slate-400">Monte ou edite suas divisões de treino</p>
         </div>
-        <button onclick="openCreateTemplateModal()" class="px-3 py-2 bg-brand-lime text-black font-mono font-bold text-xs rounded-xl hover:brightness-110">
-          + Criar Ficha
-        </button>
+        <div class="flex flex-wrap justify-end gap-2">
+          <button onclick="openForjaGenerator()" class="px-3 py-2 bg-slate-800 border border-brand-lime/40 text-brand-lime font-mono font-bold text-xs rounded-xl hover:bg-slate-700">
+            ✦ Montar com FORJA
+          </button>
+          <button onclick="openCreateTemplateModal()" class="px-3 py-2 bg-brand-lime text-black font-mono font-bold text-xs rounded-xl hover:brightness-110">
+            + Criar Ficha
+          </button>
+        </div>
       </div>
 
       <div id="templatesList" class="space-y-3"></div>
@@ -694,15 +710,8 @@
           <span class="text-[9px] font-mono font-bold text-slate-500 uppercase tracking-[.16em]">Grupo muscular</span>
           <span id="libraryResultsCount" class="text-[10px] font-mono text-brand-lime">0 movimentos</span>
         </div>
-        <div id="libraryGroupFilters" class="flex gap-2 overflow-x-auto pb-1 scrollbar-none" aria-label="Filtrar por grupo muscular">
-          <button type="button" data-library-group="Todos" onclick="filterByGroup('Todos')" class="library-filter-chip is-active">Todos</button>
-          <button type="button" data-library-group="Peito" onclick="filterByGroup('Peito')" class="library-filter-chip">Peito</button>
-          <button type="button" data-library-group="Costas" onclick="filterByGroup('Costas')" class="library-filter-chip">Costas</button>
-          <button type="button" data-library-group="Pernas" onclick="filterByGroup('Pernas')" class="library-filter-chip">Pernas</button>
-          <button type="button" data-library-group="Ombros" onclick="filterByGroup('Ombros')" class="library-filter-chip">Ombros</button>
-          <button type="button" data-library-group="Braços" onclick="filterByGroup('Braços')" class="library-filter-chip">Braços</button>
-          <button type="button" data-library-group="Core" onclick="filterByGroup('Core')" class="library-filter-chip">Core</button>
-          <button type="button" data-library-group="Cardio" onclick="filterByGroup('Cardio')" class="library-filter-chip">Cardio</button>
+        <div id="libraryGroupFilters" class="w-full min-w-0" aria-label="Grupos e subgrupos musculares">
+          <!-- Grupos expansíveis e botões de subgrupos renderizados pelo Arsenal -->
         </div>
         <div class="flex items-center gap-2">
           <svg class="w-3.5 h-3.5 text-slate-500 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M7 12h10m-7 7h4"></path></svg>
@@ -749,6 +758,50 @@
           <p id="detailTips" class="text-slate-400 text-[11px] leading-relaxed"></p>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: FORJA INTELIGENTE -->
+  <div id="modalForjaGenerator" class="hidden fixed inset-0 z-[65] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-[#111620] rounded-2xl p-5 tactical-border space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between border-b border-slate-800 pb-3">
+        <div><span class="text-[9px] font-mono font-bold tracking-[0.2em] text-brand-lime">FORJA INTELIGENTE</span><h3 class="text-lg font-display font-extrabold text-white">Monte sua ficha automaticamente</h3><p class="text-xs text-slate-400 mt-1">Responda ao perfil e receba uma sugestão editável.</p></div>
+        <button type="button" onclick="closeForjaGenerator()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <label class="space-y-1"><span class="block text-[10px] font-mono uppercase text-slate-400">Objetivo</span>
+          <select id="fgGoal" class="w-full rounded-xl border border-slate-800 bg-slate-900 p-3 text-white"><option value="Hipertrofia">Hipertrofia</option><option value="Emagrecimento">Emagrecimento</option><option value="Força">Força</option><option value="Condicionamento">Condicionamento</option></select>
+        </label>
+        <label class="space-y-1"><span class="block text-[10px] font-mono uppercase text-slate-400">Experiência</span>
+          <select id="fgLevel" class="w-full rounded-xl border border-slate-800 bg-slate-900 p-3 text-white"><option value="iniciante">Iniciante</option><option value="intermediario">Intermediário</option><option value="avancado">Avançado</option></select>
+        </label>
+        <label class="space-y-1"><span class="block text-[10px] font-mono uppercase text-slate-400">Dias por semana</span>
+          <select id="fgDays" class="w-full rounded-xl border border-slate-800 bg-slate-900 p-3 text-white"><option value="2">2 dias</option><option value="3" selected>3 dias</option><option value="4">4 dias</option><option value="5">5 dias</option><option value="6">6 dias</option></select>
+        </label>
+        <label class="space-y-1"><span class="block text-[10px] font-mono uppercase text-slate-400">Tempo por sessão</span>
+          <select id="fgDuration" class="w-full rounded-xl border border-slate-800 bg-slate-900 p-3 text-white"><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60" selected>60 minutos</option><option value="90">90 minutos</option></select>
+        </label>
+        <label class="space-y-1 sm:col-span-2"><span class="block text-[10px] font-mono uppercase text-slate-400">Onde você treina?</span>
+          <select id="fgPlace" class="w-full rounded-xl border border-slate-800 bg-slate-900 p-3 text-white"><option value="gym">Academia completa</option><option value="home">Em casa (peso corporal e equipamentos básicos)</option></select>
+        </label>
+      </div>
+      <label class="flex items-center gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-3 text-xs text-slate-300"><input id="fgCardio" type="checkbox" class="h-4 w-4 accent-lime-400"/> Incluir sessões curtas de cardio quando disponíveis no catálogo</label>
+      <p class="text-[10px] leading-relaxed text-slate-500">O gerador cria uma sugestão inicial baseada no catálogo FORJA. Tempo, objetivo e nível orientam a montagem, mas a duração real depende dos intervalos e do ritmo individual. Se houver lesão, dor ou restrição médica, procure orientação profissional e revise a ficha antes de executar.</p>
+      <button type="button" onclick="generateForjaTemplate()" class="w-full rounded-xl bg-brand-lime py-3.5 text-xs font-mono font-extrabold text-black hover:brightness-110">GERAR MINHA FICHA <span aria-hidden="true">→</span></button>
+    </div>
+  </div>
+
+  <!-- PRÉVIA DO PLANO GERADO -->
+  <div id="modalForjaGeneratorPreview" class="hidden fixed inset-0 z-[66] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto bg-[#111620] rounded-2xl p-5 tactical-border space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between border-b border-slate-800 pb-3">
+        <div><span class="text-[9px] font-mono font-bold tracking-[0.2em] text-brand-lime">PLANO GERADO</span><h3 class="text-lg font-display font-extrabold text-white">Sua estrutura de treino</h3><p id="fgPreviewSummary" class="text-xs text-slate-400 mt-1"></p></div>
+        <button type="button" onclick="closeForjaGeneratorPreview()" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+      </div>
+      <div id="fgPreviewDays" class="space-y-3"></div>
+      <p class="text-[10px] leading-relaxed text-slate-500">Confira a divisão e os exercícios. Depois de salvar, cada dia ficará disponível como uma ficha independente e poderá ser editado em Minhas Fichas.</p>
+      <button id="fgSavePlan" type="button" onclick="saveForjaGeneratedPlan()" class="w-full rounded-xl bg-brand-lime py-3.5 text-xs font-mono font-extrabold text-black hover:brightness-110">SALVAR TODAS AS FICHAS</button>
+      <button type="button" onclick="closeForjaGeneratorPreview();openForjaGenerator()" class="w-full rounded-xl border border-slate-700 py-3 text-xs font-mono font-bold text-slate-300">AJUSTAR RESPOSTAS</button>
     </div>
   </div>
 
@@ -880,8 +933,9 @@
   </div>
 
   <!-- Scripts com quebra de cache -->
-  <script src="js/exercises-data.js?v=7"></script>
+  <script src="js/exercises-data.js?v=9"></script>
   <script src="js/gamification.js?v=6"></script>
-  <script src="js/app.js?v=13"></script>
+  <script src="js/app.js?v=16"></script>
+  <script src="js/forja-generator.js?v=1"></script>
 </body>
 </html>

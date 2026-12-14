@@ -839,10 +839,10 @@ window.EXERCISE_DATABASE = [
     id: "rosca-direta-barra",
     name: "Rosca Direta com Barra",
     group: "Braços",
-    equipment: "Barra",
+    equipment: "Barra reta",
     muscles: "Bíceps braquial, braquial",
     tips: "Cotovelos fixos ao lado das costelas; suba sem projetar os ombros para frente.",
-    img: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Curl/0.jpg"
+    img: "assets/exercises/rosca-direta-barra.webp"
   },
   {
     id: "triceps-polia-corda",
@@ -851,7 +851,7 @@ window.EXERCISE_DATABASE = [
     equipment: "Polia Alta / Corda",
     muscles: "Tríceps braquial",
     tips: "Cotovelos travados ao lado do tronco; abra as pontas da corda no final da extensão.",
-    img: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Triceps_Pushdown_-_Rope_Attachment/0.jpg"
+    img: "assets/exercises/triceps-polia-corda.webp"
   },
   {
     id: "rosca-concentrada",
@@ -1444,7 +1444,7 @@ window.EXERCISE_DATABASE = [
     type: "strength",
     level: "intermediario",
     movementType: "isolamento",
-    img: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/One_Arm_Dumbbell_Preacher_Curl/0.jpg"
+    img: "assets/exercises/rosca-scott-unilateral-halter.webp"
   },
   {
     id: "rosca-scott-dois-halteres",
@@ -1480,7 +1480,7 @@ window.EXERCISE_DATABASE = [
     type: "strength",
     level: "intermediario",
     movementType: "isolamento",
-    img: "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Standing_Biceps_Cable_Curl/0.jpg"
+    img: "assets/exercises/rosca-biceps-polia-em-pe.webp"
   },
   {
     id: "rosca-deitado-polia",
@@ -2122,7 +2122,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/bicicleta-ergometrica.webp"
   },
   {
     "id": "eliptico",
@@ -2134,7 +2134,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/eliptico.webp"
   },
   {
     "id": "esteira",
@@ -2146,7 +2146,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/esteira.webp"
   },
   {
     "id": "escada-ergometrica",
@@ -2158,7 +2158,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/escada-ergometrica.webp"
   },
   {
     "id": "remo-ergometrico",
@@ -2170,7 +2170,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/remo-ergometrico.webp"
   },
   {
     "id": "air-bike",
@@ -2182,7 +2182,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/air-bike.webp"
   },
   {
     "id": "bicicleta-horizontal",
@@ -2194,7 +2194,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/bicicleta-horizontal.webp"
   },
   {
     "id": "pular-corda",
@@ -2206,7 +2206,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/pular-corda.webp"
   },
   {
     "id": "burpee",
@@ -2218,7 +2218,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/burpee.webp"
   },
   {
     "id": "polichinelo",
@@ -2230,7 +2230,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/polichinelo.webp"
   },
   {
     "id": "mountain-climber",
@@ -2242,7 +2242,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/mountain-climber.webp"
   },
   {
     "id": "corda-naval",
@@ -2254,7 +2254,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/corda-naval.webp"
   },
   {
     "id": "esteira-curva",
@@ -2266,7 +2266,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/esteira-curva.webp"
   },
   {
     "id": "skierg",
@@ -2278,7 +2278,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/skierg.webp"
   },
   {
     "id": "ergometro-bracos",
@@ -2290,7 +2290,7 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/ergometro-bracos.webp"
   },
   {
     "id": "corrida",
@@ -2302,6 +2302,575 @@ window.EXERCISE_DATABASE = [
     "type": "cardio",
     "level": "iniciante",
     "movementType": "cardiorrespiratorio",
-    "img": "assets/icons/cardio-placeholder.svg"
+    "img": "assets/exercises/corrida.webp"
+  },
+  {
+    "id": "rosca-bayesian-polia",
+    "name": "Rosca Bayesian na Polia",
+    "group": "Braços",
+    "equipment": "Polia baixa",
+    "muscles": "Bíceps braquial, braquial e braquiorradial",
+    "tips": "Mantenha o braço ligeiramente atrás do tronco e flexione o cotovelo sem projetar o ombro.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/rosca-bayesian-polia.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Bíceps"
+  },
+  {
+    "id": "rosca-inclinada-halteres",
+    "name": "Rosca Inclinada com Halteres",
+    "group": "Braços",
+    "equipment": "Halteres / Banco inclinado",
+    "muscles": "Bíceps braquial, com ênfase na cabeça longa",
+    "tips": "Mantenha os braços atrás do tronco e evite balançar os halteres durante a subida.",
+    "level": "intermediario",
+    "movementType": "isolado",
+    "img": "assets/exercises/rosca-inclinada-halteres.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Bíceps"
+  },
+  {
+    "id": "rosca-spider-barra-ez",
+    "name": "Rosca Spider com Barra EZ",
+    "group": "Braços",
+    "equipment": "Barra EZ / Banco inclinado",
+    "muscles": "Bíceps braquial e braquial",
+    "tips": "Apoie o peito no banco inclinado e mantenha os cotovelos estáveis durante a flexão.",
+    "level": "intermediario",
+    "movementType": "isolado",
+    "img": "assets/exercises/rosca-spider-barra-ez.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Bíceps"
+  },
+  {
+    "id": "rosca-direta-polia-baixa-barra",
+    "name": "Rosca Direta na Polia Baixa com Barra",
+    "group": "Braços",
+    "equipment": "Polia baixa / Barra reta",
+    "muscles": "Bíceps braquial e braquial",
+    "tips": "Mantenha os cotovelos próximos ao tronco e controle a volta sem deixar a pilha tocar.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/rosca-direta-polia-baixa-barra.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Bíceps"
+  },
+  {
+    "id": "rosca-martelo-corda",
+    "name": "Rosca Martelo com Corda na Polia",
+    "group": "Braços",
+    "equipment": "Polia baixa / Corda",
+    "muscles": "Braquial, braquiorradial e bíceps",
+    "tips": "Segure as pontas da corda em pegada neutra e evite movimentar os ombros.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/rosca-martelo-corda.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Bíceps"
+  },
+  {
+    "id": "rosca-drag-barra",
+    "name": "Rosca Drag com Barra",
+    "group": "Braços",
+    "equipment": "Barra reta",
+    "muscles": "Bíceps braquial",
+    "tips": "Deslize a barra próxima ao tronco, levando os cotovelos para trás sem compensar com a lombar.",
+    "level": "avancado",
+    "movementType": "isolado",
+    "img": "assets/exercises/rosca-drag-barra.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Bíceps"
+  },
+  {
+    "id": "triceps-overhead-corda",
+    "name": "Extensão de Tríceps Acima da Cabeça com Corda",
+    "group": "Braços",
+    "equipment": "Polia alta / Corda",
+    "muscles": "Tríceps braquial, com ênfase na cabeça longa",
+    "tips": "Mantenha os cotovelos apontados para frente e estenda os braços sem abrir excessivamente os cotovelos.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/triceps-overhead-corda.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Tríceps"
+  },
+  {
+    "id": "triceps-frances-unilateral-halter",
+    "name": "Tríceps Francês Unilateral com Halter",
+    "group": "Braços",
+    "equipment": "Halter",
+    "muscles": "Tríceps braquial, com ênfase na cabeça longa",
+    "tips": "Estabilize o braço próximo à cabeça e flexione o cotovelo com amplitude confortável.",
+    "level": "intermediario",
+    "movementType": "isolado",
+    "img": "assets/exercises/triceps-frances-unilateral-halter.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Tríceps"
+  },
+  {
+    "id": "triceps-mergulho-banco",
+    "name": "Mergulho no Banco",
+    "group": "Braços",
+    "equipment": "Banco / Peso corporal",
+    "muscles": "Tríceps, deltoide anterior e peitoral",
+    "tips": "Mantenha o tronco próximo ao banco e use amplitude confortável, sem forçar a articulação do ombro.",
+    "level": "intermediario",
+    "movementType": "composto",
+    "img": "assets/exercises/triceps-mergulho-banco.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Tríceps"
+  },
+  {
+    "id": "triceps-maquina",
+    "name": "Extensão de Tríceps na Máquina",
+    "group": "Braços",
+    "equipment": "Máquina de tríceps",
+    "muscles": "Tríceps braquial",
+    "tips": "Ajuste o assento para alinhar os cotovelos ao eixo da máquina e estenda sem travar bruscamente.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/triceps-maquina.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Tríceps"
+  },
+  {
+    "id": "triceps-polia-pegada-invertida",
+    "name": "Tríceps na Polia com Pegada Invertida",
+    "group": "Braços",
+    "equipment": "Polia alta / Barra reta",
+    "muscles": "Tríceps braquial",
+    "tips": "Use pegada supinada, mantenha os cotovelos junto ao corpo e controle a fase de retorno.",
+    "level": "intermediario",
+    "movementType": "isolado",
+    "img": "assets/exercises/triceps-polia-pegada-invertida.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Tríceps"
+  },
+  {
+    "id": "supino-fechado-barra",
+    "name": "Supino Fechado com Barra",
+    "group": "Braços",
+    "equipment": "Barra / Banco reto",
+    "muscles": "Tríceps, peitoral e deltoide anterior",
+    "tips": "Use pegada um pouco mais fechada que a largura dos ombros e mantenha os punhos alinhados.",
+    "level": "intermediario",
+    "movementType": "composto",
+    "img": "assets/exercises/supino-fechado-barra.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Tríceps"
+  },
+  {
+    "id": "flexao-punho-barra",
+    "name": "Flexão de Punho com Barra",
+    "group": "Braços",
+    "equipment": "Barra / Banco",
+    "muscles": "Flexores do punho e dedos",
+    "tips": "Apoie os antebraços nas coxas ou no banco e movimente apenas os punhos.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/flexao-punho-barra.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Antebraço"
+  },
+  {
+    "id": "extensao-punho-halteres",
+    "name": "Extensão de Punho com Halteres",
+    "group": "Braços",
+    "equipment": "Halteres / Banco",
+    "muscles": "Extensores do punho",
+    "tips": "Apoie os antebraços com as palmas voltadas para baixo e eleve os dorsos das mãos de forma controlada.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/extensao-punho-halteres.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Antebraço"
+  },
+  {
+    "id": "flexao-punho-inversa-barra",
+    "name": "Flexão de Punho Inversa com Barra",
+    "group": "Braços",
+    "equipment": "Barra / Banco",
+    "muscles": "Extensores do punho e braquiorradial",
+    "tips": "Mantenha os antebraços apoiados e execute a extensão do punho sem tirar os cotovelos do apoio.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/flexao-punho-inversa-barra.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Antebraço"
+  },
+  {
+    "id": "wrist-roller",
+    "name": "Enrolamento de Punhos (Wrist Roller)",
+    "group": "Braços",
+    "equipment": "Wrist roller / Anilha",
+    "muscles": "Flexores e extensores do antebraço",
+    "tips": "Enrole e desenrole a carga com movimentos controlados, mantendo os braços estendidos à frente.",
+    "level": "intermediario",
+    "movementType": "isolado",
+    "img": "assets/exercises/wrist-roller.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Antebraço"
+  },
+  {
+    "id": "farmers-walk",
+    "name": "Caminhada do Fazendeiro (Farmer's Walk)",
+    "group": "Braços",
+    "equipment": "Halteres ou kettlebells",
+    "muscles": "Músculos da pegada, antebraços, trapézio e core",
+    "tips": "Caminhe com tronco ereto, ombros estáveis e pegada firme, usando uma carga que permita controlar a postura.",
+    "level": "intermediario",
+    "movementType": "composto",
+    "img": "assets/exercises/farmers-walk.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Antebraço"
+  },
+  {
+    "id": "pinch-grip-anilhas",
+    "name": "Pinça de Anilhas",
+    "group": "Braços",
+    "equipment": "Anilhas",
+    "muscles": "Flexores dos dedos e músculos da pegada",
+    "tips": "Segure as anilhas pelas bordas lisas e mantenha a pinça pelo tempo planejado sem deixar a postura desabar.",
+    "level": "intermediario",
+    "movementType": "isolado",
+    "img": "assets/exercises/pinch-grip-anilhas.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Antebraço"
+  },
+  {
+    "id": "finger-curl-barra",
+    "name": "Flexão dos Dedos com Barra",
+    "group": "Braços",
+    "equipment": "Barra / Banco",
+    "muscles": "Flexores dos dedos e antebraço",
+    "tips": "Deixe a barra rolar até a ponta dos dedos e feche a mão novamente com controle.",
+    "level": "intermediario",
+    "movementType": "isolado",
+    "img": "assets/exercises/finger-curl-barra.webp",
+    "forjaGroup": "Braços",
+    "forjaSubgroup": "Antebraço"
+  },
+  {
+    "id": "crucifixo-inverso-maquina",
+    "name": "Crucifixo Inverso na Máquina",
+    "group": "Ombros",
+    "equipment": "Máquina voador inverso",
+    "muscles": "Deltoide posterior, romboides e trapézio médio",
+    "tips": "Ajuste o banco para que as mãos fiquem na linha dos ombros e abra os braços sem elevar os ombros.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/crucifixo-inverso-maquina.webp",
+    "forjaGroup": "Ombros",
+    "forjaSubgroup": "Deltoide posterior"
+  },
+  {
+    "id": "crucifixo-inverso-halteres",
+    "name": "Crucifixo Inverso com Halteres",
+    "group": "Ombros",
+    "equipment": "Halteres",
+    "muscles": "Deltoide posterior, romboides e trapézio médio",
+    "tips": "Incline o tronco, mantenha cotovelos levemente flexionados e abra os braços sem impulso.",
+    "level": "intermediario",
+    "movementType": "isolado",
+    "img": "assets/exercises/crucifixo-inverso-halteres.webp",
+    "forjaGroup": "Ombros",
+    "forjaSubgroup": "Deltoide posterior"
+  },
+  {
+    "id": "crucifixo-inverso-banco-inclinado",
+    "name": "Crucifixo Inverso com Peito Apoiado no Banco",
+    "group": "Ombros",
+    "equipment": "Halteres / Banco inclinado",
+    "muscles": "Deltoide posterior e trapézio médio",
+    "tips": "Apoie o peito no banco inclinado e execute a abertura mantendo o pescoço relaxado.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/crucifixo-inverso-banco-inclinado.webp",
+    "forjaGroup": "Ombros",
+    "forjaSubgroup": "Deltoide posterior"
+  },
+  {
+    "id": "crucifixo-inverso-polia-unilateral",
+    "name": "Crucifixo Inverso Unilateral na Polia",
+    "group": "Ombros",
+    "equipment": "Polia",
+    "muscles": "Deltoide posterior",
+    "tips": "Posicione a polia na altura do ombro e conduza o braço para trás sem girar o tronco.",
+    "level": "intermediario",
+    "movementType": "isolado",
+    "img": "assets/exercises/crucifixo-inverso-polia-unilateral.webp",
+    "forjaGroup": "Ombros",
+    "forjaSubgroup": "Deltoide posterior"
+  },
+  {
+    "id": "remada-posterior-ombros",
+    "name": "Remada para Posterior de Ombros com Halteres",
+    "group": "Ombros",
+    "equipment": "Halteres / Banco inclinado",
+    "muscles": "Deltoide posterior, romboides e trapézio médio",
+    "tips": "Com o peito apoiado, conduza os cotovelos abertos e evite transformar o movimento em encolhimento.",
+    "level": "intermediario",
+    "movementType": "composto",
+    "img": "assets/exercises/remada-posterior-ombros.webp",
+    "forjaGroup": "Ombros",
+    "forjaSubgroup": "Deltoide posterior"
+  },
+  {
+    "id": "elevacao-y-banco-inclinado",
+    "name": "Elevação em Y no Banco Inclinado",
+    "group": "Ombros",
+    "equipment": "Halteres leves / Banco inclinado",
+    "muscles": "Trapézio inferior, deltoide posterior e estabilizadores escapulares",
+    "tips": "Use carga leve, eleve os braços em formato de Y e mantenha o controle das escápulas.",
+    "level": "intermediario",
+    "movementType": "isolado",
+    "img": "assets/exercises/elevacao-y-banco-inclinado.webp",
+    "forjaGroup": "Ombros",
+    "forjaSubgroup": "Deltoide posterior"
+  },
+  {
+    "id": "coice-gluteo-polia",
+    "name": "Coice de Glúteo na Polia",
+    "group": "Pernas",
+    "equipment": "Polia baixa / Tornozeleira",
+    "muscles": "Glúteo máximo",
+    "tips": "Mantenha o tronco estável e estenda o quadril sem arquear a lombar.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/coice-gluteo-polia.webp",
+    "forjaGroup": "Pernas",
+    "forjaSubgroup": "Glúteos"
+  },
+  {
+    "id": "glute-bridge-barra",
+    "name": "Ponte de Glúteos com Barra",
+    "group": "Pernas",
+    "equipment": "Barra / Colchonete",
+    "muscles": "Glúteo máximo e posteriores de coxa",
+    "tips": "Mantenha costelas alinhadas, pressione pelos calcanhares e finalize a extensão do quadril sem hiperestender a lombar.",
+    "level": "iniciante",
+    "movementType": "composto",
+    "img": "assets/exercises/glute-bridge-barra.webp",
+    "forjaGroup": "Pernas",
+    "forjaSubgroup": "Glúteos"
+  },
+  {
+    "id": "abducao-quadril-polia",
+    "name": "Abdução de Quadril na Polia",
+    "group": "Pernas",
+    "equipment": "Polia baixa / Tornozeleira",
+    "muscles": "Glúteo médio e mínimo",
+    "tips": "Afaste a perna lateralmente sem inclinar o tronco e retorne lentamente.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/abducao-quadril-polia.webp",
+    "forjaGroup": "Pernas",
+    "forjaSubgroup": "Abdutores"
+  },
+  {
+    "id": "aducao-quadril-polia",
+    "name": "Adução de Quadril na Polia",
+    "group": "Pernas",
+    "equipment": "Polia baixa / Tornozeleira",
+    "muscles": "Adutores do quadril",
+    "tips": "Puxe a perna em direção à linha média mantendo a pelve estável e amplitude confortável.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/aducao-quadril-polia.webp",
+    "forjaGroup": "Pernas",
+    "forjaSubgroup": "Adutores"
+  },
+  {
+    "id": "aducao-maquina",
+    "name": "Adução de Quadril na Máquina",
+    "group": "Pernas",
+    "equipment": "Máquina adutora",
+    "muscles": "Adutores do quadril",
+    "tips": "Ajuste a amplitude inicial de forma confortável e aproxime as pernas sem impulsos.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/aducao-maquina.webp",
+    "forjaGroup": "Pernas",
+    "forjaSubgroup": "Adutores"
+  },
+  {
+    "id": "encolhimento-maquina",
+    "name": "Encolhimento na Máquina",
+    "group": "Costas",
+    "equipment": "Máquina de encolhimento",
+    "muscles": "Trapézio superior",
+    "tips": "Mantenha os braços estendidos e eleve os ombros sem movimentar o pescoço.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/encolhimento-maquina.webp",
+    "forjaGroup": "Costas",
+    "forjaSubgroup": "Trapézio"
+  },
+  {
+    "id": "remada-alta-peito-apoiado",
+    "name": "Remada Alta com Peito Apoiado",
+    "group": "Costas",
+    "equipment": "Halteres / Banco inclinado",
+    "muscles": "Trapézio médio, romboides e deltoide posterior",
+    "tips": "Apoie o peito e conduza os cotovelos em direção às laterais, aproximando as escápulas.",
+    "level": "intermediario",
+    "movementType": "composto",
+    "img": "assets/exercises/remada-alta-peito-apoiado.webp",
+    "forjaGroup": "Costas",
+    "forjaSubgroup": "Romboides"
+  },
+  {
+    "id": "hiperextensao-lombar",
+    "name": "Extensão Lombar no Banco Romano",
+    "group": "Costas",
+    "equipment": "Banco romano",
+    "muscles": "Eretores da espinha, glúteos e posteriores de coxa",
+    "tips": "Faça a extensão a partir do quadril e pare quando o tronco estiver alinhado às pernas.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/hiperextensao-lombar.webp",
+    "forjaGroup": "Costas",
+    "forjaSubgroup": "Lombar"
+  },
+  {
+    "id": "pull-through-polia",
+    "name": "Pull Through na Polia",
+    "group": "Pernas",
+    "equipment": "Polia baixa / Corda",
+    "muscles": "Glúteo máximo e posteriores de coxa",
+    "tips": "Afaste-se da polia, leve o quadril para trás e estenda-o contraindo os glúteos, sem hiperestender a lombar.",
+    "level": "iniciante",
+    "movementType": "composto",
+    "img": "assets/exercises/pull-through-polia.webp",
+    "forjaGroup": "Pernas",
+    "forjaSubgroup": "Glúteos"
+  },
+  {
+    "id": "hip-thrust-unilateral",
+    "name": "Elevação Pélvica Unilateral",
+    "group": "Pernas",
+    "equipment": "Banco / Peso corporal ou halter",
+    "muscles": "Glúteo máximo",
+    "tips": "Mantenha a pelve nivelada e eleve o quadril apoiando-se em uma perna, sem girar o tronco.",
+    "level": "intermediario",
+    "movementType": "composto",
+    "img": "assets/exercises/hip-thrust-unilateral.webp",
+    "forjaGroup": "Pernas",
+    "forjaSubgroup": "Glúteos"
+  },
+  {
+    "id": "extensao-quadril-maquina",
+    "name": "Extensão de Quadril na Máquina",
+    "group": "Pernas",
+    "equipment": "Máquina de glúteos",
+    "muscles": "Glúteo máximo",
+    "tips": "Ajuste o apoio e estenda o quadril sem arquear a lombar, retornando lentamente.",
+    "level": "iniciante",
+    "movementType": "isolado",
+    "img": "assets/exercises/extensao-quadril-maquina.webp",
+    "forjaGroup": "Pernas",
+    "forjaSubgroup": "Glúteos"
+  }
+
+  ,{
+    id: "rosca-direta-barra-w",
+    name: "Rosca Direta com Barra W",
+    group: "Braços",
+    equipment: "Barra W",
+    muscles: "Bíceps braquial e braquial",
+    tips: "Mantenha os cotovelos próximos ao tronco e faça a flexão sem balançar o corpo.",
+    type: "strength",
+    level: "iniciante",
+    movementType: "isolamento",
+    img: "assets/exercises/rosca-direta-barra-w.webp",
+    forjaGroup: "Braços",
+    forjaSubgroup: "Bíceps"
+  },
+  {
+    id: "rosca-scott-barra-ez",
+    name: "Rosca Scott com Barra EZ",
+    group: "Braços",
+    equipment: "Barra EZ / Banco Scott",
+    muscles: "Bíceps braquial e braquial",
+    tips: "Mantenha os braços apoiados no banco Scott e controle a descida sem estender bruscamente os cotovelos.",
+    type: "strength",
+    level: "intermediario",
+    movementType: "isolamento",
+    img: "assets/exercises/rosca-scott-barra-ez.webp",
+    forjaGroup: "Braços",
+    forjaSubgroup: "Bíceps"
   }
 ];
+
+
+// Metadados hierárquicos do Arsenal FORJA. Mantém `group` original para
+// compatibilidade com fichas, histórico e o gerador atual.
+(function applyForjaMuscleTaxonomy() {
+  const db = window.EXERCISE_DATABASE || [];
+  const classify = ex => {
+    const n = String(ex.name || "").toLowerCase();
+    const m = String(ex.muscles || "").toLowerCase();
+    const old = String(ex.group || "").toLowerCase();
+    let group = "Outros", subgroup = "Geral";
+    if (ex.type === "cardio" || old === "cardio") {
+      group = "Cardio";
+      subgroup = /bicic|bike/.test(n) ? "Bicicleta" : /esteira|corrida/.test(n) ? "Esteira" : /el[ií]pt/.test(n) ? "Elíptico" : /escada|stair/.test(n) ? "Escada" : /remo|rowing/.test(n) ? "Remo" : "Outros";
+    } else if (/peito|peitoral/.test(old) || /peitoral/.test(m)) {
+      group = "Peitoral";
+      subgroup = /declinad|inferior/.test(n+" "+m) ? "Inferior" : /inclinad|superior/.test(n+" "+m) ? "Superior" : "Médio";
+    } else if (/ombro/.test(old) || /deltoide|ombro/.test(m)) {
+      group = "Ombros";
+      subgroup = /posterior|crucifixo inverso|face pull|voador inverso/.test(n+" "+m) ? "Deltoide posterior" :
+        /elevação lateral|elevacao lateral/.test(n) ? "Deltoide lateral" :
+        /elevação frontal|elevacao frontal|desenvolvimento|cuban press/.test(n) ? "Deltoide anterior" :
+        /deltoide posterior/.test(m) ? "Deltoide posterior" : /deltoide lateral/.test(m) ? "Deltoide lateral" : "Deltoide anterior";
+    } else if (/braço/.test(old) || /tr[ií]ceps|b[ií]ceps|antebraço|rosca de punho|flexão de punho|extensão de punho|farmer.?s walk|sustentação de pegada|pinça com anilhas/.test(n)) {
+      group = "Braços";
+      subgroup = /tr[ií]ceps|paralelas|supino fechado/.test(n) ? "Tríceps" :
+        /antebra|punho|pegada|farmer|pinça|dedos|rosca inversa|rosca zottman/.test(n) ? "Antebraço" : "Bíceps";
+    } else if (/perna/.test(old) || /quadr[ií]ceps|posterior de coxa|gl[uú]te|panturrilha|adutor|abdutor/.test(m)) {
+      group = "Pernas";
+      subgroup = /panturr/.test(n) ? "Panturrilhas" :
+        /adutor/.test(n) ? "Adutores" : /abdutor/.test(n) ? "Abdutores" :
+        /gl[uú]te|hip thrust|elevação pélvica|elevacao pelvica|coice/.test(n) ? "Glúteos" :
+        /flexora|nórdica|nordica|stiff|terra romeno|levantamento terra com pernas rígidas|good morning/.test(n) ? "Posterior de coxa" :
+        /extensora|agachamento|leg press|passada|avanço|avanco|step/.test(n) ? "Quadríceps" :
+        /posterior de coxa|isquiotibiais/.test(m) ? "Posterior de coxa" :
+        /quadr[ií]ceps/.test(m) ? "Quadríceps" : /gl[uú]te/.test(m) ? "Glúteos" : "Quadríceps";
+    } else if (/core|abdomen|abdômen/.test(old) || /abd[oô]men|obl[ií]quo/.test(m) || /abdominal/.test(n)) {
+      group = "Abdômen";
+      subgroup = /obl[ií]quo/.test(n+" "+m) ? "Oblíquos" : /transvers/.test(n+" "+m) ? "Transverso abdominal" : "Reto abdominal";
+     } else if (/costas/.test(old) || /dorsal|trap[eé]zio|romboide|lombar/.test(m) || /encolhimento|remada alta.*peito apoiado|extensão lombar/.test(n)) {
+      group = "Costas";
+      subgroup = /encolhimento|trap[eé]zio/.test(n+" "+m) ? "Trapézio" :
+        /lombar|hiperextensão|hiperextensao|good morning/.test(n) ? "Lombar" :
+        /remada alta.*peito apoiado|romboide/.test(n+" "+m) ? "Romboides" : "Grande dorsal";
+    }
+    return { forjaGroup: group, forjaSubgroup: subgroup };
+  };
+  db.forEach(ex => {
+    const inferred = classify(ex);
+    ex.forjaGroup = ex.forjaGroup || inferred.forjaGroup;
+    ex.forjaSubgroup = ex.forjaSubgroup || inferred.forjaSubgroup;
+  });
+
+  // Correções de foco principal para exercícios antigos cujo nome ou músculos
+  // secundários poderiam levar a uma classificação ambígua.
+  const overrides = {
+    "desenvolvimento-arnold": ["Ombros", "Deltoide anterior"],
+    "encolhimento-halteres": ["Costas", "Trapézio"],
+    "encolhimento-barra": ["Costas", "Trapézio"],
+    "abdominal-roda": ["Abdômen", "Reto abdominal"],
+    "rosca-direta-pegada-fechada": ["Braços", "Bíceps"],
+    "rosca-direta-pegada-aberta": ["Braços", "Bíceps"],
+    "glute-ham-raise": ["Pernas", "Posterior de coxa"],
+    "lombar-hiperextensao": ["Costas", "Lombar"]
+  };
+  db.forEach(ex => {
+    if (overrides[ex.id]) {
+      ex.forjaGroup = overrides[ex.id][0];
+      ex.forjaSubgroup = overrides[ex.id][1];
+    }
+  });
+})();

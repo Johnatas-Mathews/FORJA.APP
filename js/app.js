@@ -43,6 +43,7 @@ const state = {
   },
   libraryContext: 'workout',
   activeGroupFilter: 'Todos',
+  activeSubgroupFilter: 'Todos',
   activeEquipmentFilter: 'Todos'
 };
 
@@ -930,6 +931,7 @@ function calculateCardioSpeed(set) {
 function openExerciseLibraryModal(context = 'workout') {
   state.libraryContext = context;
   state.activeGroupFilter = 'Todos';
+  state.activeSubgroupFilter = 'Todos';
   state.activeEquipmentFilter = 'Todos';
   const search = document.getElementById("librarySearchInput");
   if (search) search.value = "";
@@ -944,7 +946,54 @@ function closeExerciseLibraryModal() {
 
 function filterByGroup(group) {
   state.activeGroupFilter = group;
+  state.activeSubgroupFilter = 'Todos';
   renderExerciseLibraryList();
+}
+
+function filterBySubgroup(subgroup) {
+  state.activeSubgroupFilter = subgroup;
+  renderExerciseLibraryList();
+}
+
+function renderLibraryGroupNavigation() {
+  const host = document.getElementById('libraryGroupFilters');
+  if (!host) return;
+
+  const order = ['Peitoral','Peito','Costas','Ombros','Braços','Pernas','Abdômen','Cardio','Outros'];
+  const db = getExerciseDB();
+  const groups = [...new Set(db.map(ex => ex.forjaGroup || ex.group || 'Outros'))]
+    .sort((a,b) => {
+      const ai = order.indexOf(a), bi = order.indexOf(b);
+      return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi) || a.localeCompare(b,'pt-BR');
+    });
+
+  const groupButtons = [
+    `<button type="button" data-library-group="Todos" onclick="filterByGroup('Todos')" class="library-filter-chip ${state.activeGroupFilter === 'Todos' ? 'is-active' : ''}">Todos</button>`,
+    ...groups.map(group => {
+      const safe = group.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      return `<button type="button" data-library-group="${group.replace(/"/g, '&quot;')}" onclick="filterByGroup('${safe}')" class="library-filter-chip ${state.activeGroupFilter === group ? 'is-active' : ''}">${group}</button>`;
+    })
+  ].join('');
+
+  let subgroupRow = '';
+  if (state.activeGroupFilter !== 'Todos') {
+    const subs = [...new Set(db
+      .filter(ex => (ex.forjaGroup || ex.group || 'Outros') === state.activeGroupFilter)
+      .map(ex => ex.forjaSubgroup || 'Geral'))]
+      .sort((a,b) => a.localeCompare(b,'pt-BR'));
+    subgroupRow = `
+      <div class="library-subgroup-row" aria-label="Filtrar por subgrupo">
+        <button type="button" onclick="filterBySubgroup('Todos')" class="library-filter-chip library-subgroup-chip ${state.activeSubgroupFilter === 'Todos' ? 'is-active' : ''}">Todos</button>
+        ${subs.map(sub => {
+          const safe = sub.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          return `<button type="button" onclick="filterBySubgroup('${safe}')" class="library-filter-chip library-subgroup-chip ${state.activeSubgroupFilter === sub ? 'is-active' : ''}">${sub}</button>`;
+        }).join('')}
+      </div>`;
+  }
+
+  host.innerHTML = `
+    <div class="library-group-row" aria-label="Filtrar por grupo muscular">${groupButtons}</div>
+    ${subgroupRow}`;
 }
 
 function filterExerciseLibrary() {
@@ -955,6 +1004,7 @@ function filterExerciseLibrary() {
 
 function clearExerciseLibraryFilters() {
   state.activeGroupFilter = 'Todos';
+  state.activeSubgroupFilter = 'Todos';
   state.activeEquipmentFilter = 'Todos';
   const search = document.getElementById("librarySearchInput");
   const equipment = document.getElementById("libraryEquipmentFilter");
@@ -993,20 +1043,19 @@ function renderExerciseLibraryList() {
   if (!container) return;
   container.innerHTML = "";
 
-  document.querySelectorAll('[data-library-group]').forEach(button => {
-    button.classList.toggle('is-active', button.dataset.libraryGroup === state.activeGroupFilter);
-  });
-
+  renderLibraryGroupNavigation();
   const db = getExerciseDB();
   const filtered = db.filter(ex => {
-    const group = ex.group || '';
+    const group = ex.forjaGroup || ex.group || '';
+    const subgroup = ex.forjaSubgroup || 'Geral';
     const name = ex.name || '';
     const muscles = ex.muscles || '';
     const equipment = ex.equipment || '';
     const matchesGroup = (state.activeGroupFilter === 'Todos' || group === state.activeGroupFilter);
+    const matchesSubgroup = (state.activeSubgroupFilter === 'Todos' || subgroup === state.activeSubgroupFilter);
     const matchesEquipment = (state.activeEquipmentFilter === 'Todos' || equipment === state.activeEquipmentFilter);
-    const searchable = `${name} ${muscles} ${equipment} ${group}`.toLocaleLowerCase('pt-BR');
-    return matchesGroup && matchesEquipment && searchable.includes(searchTerm);
+    const searchable = `${name} ${muscles} ${equipment} ${group} ${subgroup}`.toLocaleLowerCase('pt-BR');
+    return matchesGroup && matchesSubgroup && matchesEquipment && searchable.includes(searchTerm);
   });
 
   const resultsCount = document.getElementById('libraryResultsCount');
@@ -1039,7 +1088,7 @@ function renderExerciseLibraryList() {
         </button>
         <div class="min-w-0 flex-1 flex flex-col py-0.5">
           <div class="flex items-center gap-1.5 flex-wrap mb-1.5">
-            <span class="text-[9px] font-mono text-brand-lime uppercase font-extrabold tracking-wider">${ex.group || 'Geral'}</span>
+            <span class="text-[9px] font-mono text-brand-lime uppercase font-extrabold tracking-wider">${ex.forjaGroup || ex.group || 'Geral'} · ${ex.forjaSubgroup || 'Geral'}</span>
             <span class="w-1 h-1 rounded-full bg-slate-600"></span>
             <span class="text-[9px] text-slate-400 font-mono">${ex.equipment || 'Sem equipamento'}</span>
           </div>
@@ -1069,7 +1118,7 @@ function showExerciseDetail(exerciseId) {
   const musclesEl = document.getElementById("detailMuscles");
   const tipsEl = document.getElementById("detailTips");
 
-  if (groupBadge) groupBadge.textContent = ex.group;
+  if (groupBadge) groupBadge.textContent = `${ex.forjaGroup || ex.group} · ${ex.forjaSubgroup || 'Geral'}`;
   if (nameEl) nameEl.textContent = ex.name;
   if (equipEl) equipEl.textContent = "Equipamento: " + ex.equipment;
   if (musclesEl) musclesEl.textContent = ex.muscles;
@@ -1327,6 +1376,46 @@ async function saveNewTemplate() {
   populateProgressExerciseSelect();
   populateWorkoutTemplateSelect();
 }
+
+// Persistência em lote das fichas geradas pelo FORJA Inteligente.
+window.persistForjaGeneratedTemplates = async function (templates) {
+  if (!Array.isArray(templates) || !templates.length) return;
+  if (!state.user || !supabaseClient) {
+    FORJA.notify("Entre na sua conta para salvar as fichas geradas.");
+    throw new Error("Usuário não autenticado.");
+  }
+
+  const payloads = templates.map((tpl, index) => ({
+    user_id: state.user.id,
+    name: tpl.name,
+    title: tpl.title,
+    division: tpl.division || String.fromCharCode(65 + index),
+    exercises_config: tpl.exercises_config
+  }));
+
+  const { data, error } = await supabaseClient
+    .from("templates")
+    .insert(payloads)
+    .select();
+
+  if (error) {
+    FORJA.notify("Não foi possível salvar as fichas: " + error.message);
+    throw error;
+  }
+
+  if (Array.isArray(data) && data.length) {
+    const normalized = data.map(t => ({ ...t, title: t.title || t.name || "Sem título" }));
+    state.templates = [...normalized, ...state.templates];
+  } else {
+    state.templates = [...payloads, ...state.templates];
+  }
+
+  renderTemplates();
+  renderProfileStats();
+  populateProgressExerciseSelect();
+  populateWorkoutTemplateSelect();
+  FORJA.notify(`${payloads.length} ${payloads.length === 1 ? "ficha criada" : "fichas criadas"} com sucesso!`);
+};
 
 async function deleteTemplate(templateId) {
   const tpl = state.templates.find(t => t.id === templateId);
