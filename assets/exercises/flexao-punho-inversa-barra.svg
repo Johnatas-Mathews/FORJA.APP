@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400" role="img" aria-label="Flexão de Punho Inversa com Barra">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#18232d"/><stop offset="1" stop-color="#0b1118"/></linearGradient><radialGradient id="glow"><stop offset="0" stop-color="#b8f34a" stop-opacity=".17"/><stop offset="1" stop-color="#b8f34a" stop-opacity="0"/></radialGradient></defs>
+<rect width="600" height="400" rx="26" fill="url(#bg)"/><circle cx="300" cy="195" r="190" fill="url(#glow)"/>
+<path d="M28 28 H572" stroke="#b8f34a" stroke-width="4" opacity=".85"/>
+<text x="36" y="58" fill="#b8f34a" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="2">BRAÇOS</text>
+<g fill="none" stroke="#e8edf1" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+<circle cx="300" cy="93" r="24" fill="#e8edf1" stroke="none"/>
+<path d="M300 120 L300 225"/>
+<path d="M270 145 L245 190 L265 220 M330 145 L355 190 L335 220" /><path d="M285 225 L270 275 L250 330 L230 350 M315 225 L330 275 L355 330 L380 350" />
+</g>
+<path d="M285 145 Q300 130 315 145 L325 205 Q300 220 275 205 Z" fill="#e94b4b" opacity=".88"/>
+<g><path d="M248 215 L272 215 M328 215 L352 215" stroke="#b8f34a" stroke-width="8" stroke-linecap="round"/></g><g><path d="M105 300 H495 M145 282 V318 M455 282 V318" stroke="#b8f34a" stroke-width="10" stroke-linecap="round"/></g>
+<rect x="28" y="348" width="544" height="34" rx="9" fill="#0a1016" opacity=".95"/>
+<text x="44" y="371" fill="#f4f7f8" font-family="Arial,sans-serif" font-size="18" font-weight="700">Flexão de Punho Inversa com Barra</text>
+<circle cx="548" cy="45" r="7" fill="#b8f34a"/>
+</svg>
