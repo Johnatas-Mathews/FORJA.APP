@@ -389,7 +389,61 @@
       <!-- 4. ABA: ANÁLISE DE TREINAMENTO -->
       <div id="progSub-analysis" class="hidden space-y-3">
         <div class="bg-[#111620] rounded-2xl p-4 tactical-border space-y-3">
-          <h3 class="text-xs font-mono uppercase text-slate-400">Volume por Grupo Muscular</h3>
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-mono uppercase text-slate-300">Evolução por grupamento</h3>
+              <p class="text-[10px] text-slate-500 mt-1">Histórico calculado a partir das séries concluídas.</p>
+            </div>
+            <span class="text-[9px] font-mono text-brand-lime border border-brand-lime/30 rounded-lg px-2 py-1">FORJA ANALYTICS</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="space-y-1">
+              <span class="text-[10px] font-mono uppercase text-slate-500">Grupo muscular</span>
+              <select id="muscleHistoryGroup" onchange="updateMuscleHistorySubgroups(); renderMuscleVolumeAnalysis()" class="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-white">
+                <option value="Todos">Todos os grupos</option>
+              </select>
+            </label>
+            <label class="space-y-1">
+              <span class="text-[10px] font-mono uppercase text-slate-500">Subgrupo</span>
+              <select id="muscleHistorySubgroup" onchange="renderMuscleVolumeAnalysis()" class="w-full bg-slate-900 border border-slate-800 rounded-lg p-2 text-xs text-white">
+                <option value="Todos">Todos</option>
+              </select>
+            </label>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono uppercase text-slate-500">Exibir pontos por</span>
+              <div class="flex gap-1 text-[10px] font-mono" role="group" aria-label="Agrupamento do gráfico">
+                <button type="button" onclick="setMuscleHistoryGranularity('DAY')" id="muscleGranularity-DAY" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-400">Dia</button>
+                <button type="button" onclick="setMuscleHistoryGranularity('WEEK')" id="muscleGranularity-WEEK" class="px-3 py-1.5 rounded-lg bg-brand-lime text-black font-bold">Semana</button>
+                <button type="button" onclick="setMuscleHistoryGranularity('MONTH')" id="muscleGranularity-MONTH" class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-400">Mês</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-mono uppercase text-slate-500">Janela do histórico</span>
+              <div class="flex gap-1 text-[9px] font-mono">
+                <button type="button" onclick="setMuscleHistoryPeriod('1M')" id="musclePeriod-1M" class="px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-400">1M</button>
+                <button type="button" onclick="setMuscleHistoryPeriod('3M')" id="musclePeriod-3M" class="px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-400">3M</button>
+                <button type="button" onclick="setMuscleHistoryPeriod('6M')" id="musclePeriod-6M" class="px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-400">6M</button>
+                <button type="button" onclick="setMuscleHistoryPeriod('ALL')" id="musclePeriod-ALL" class="px-2 py-1 rounded bg-brand-lime text-black font-bold">Tudo</button>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-slate-900/80 rounded-xl p-3">
+              <span class="text-[9px] font-mono uppercase text-slate-500">Volume no período</span>
+              <p id="muscleHistoryTotalVolume" class="text-lg font-mono font-extrabold text-brand-lime">0 kg</p>
+            </div>
+            <div class="bg-slate-900/80 rounded-xl p-3">
+              <span class="text-[9px] font-mono uppercase text-slate-500">Séries concluídas</span>
+              <p id="muscleHistoryTotalSets" class="text-lg font-mono font-extrabold text-white">0</p>
+            </div>
+          </div>
+          <div class="relative w-full h-56"><canvas id="muscleHistoryChart"></canvas></div>
+          <p id="muscleHistoryNote" class="text-[10px] text-slate-500 leading-relaxed">O volume é a soma de carga × repetições das séries concluídas dos exercícios classificados no grupamento selecionado. Não representa diretamente hipertrofia.</p>
+        </div>
+        <div class="bg-[#111620] rounded-2xl p-4 tactical-border space-y-3">
+          <h3 class="text-xs font-mono uppercase text-slate-400">Detalhamento por grupo e subgrupo</h3>
           <div id="muscleVolumeAnalysisList" class="space-y-2 max-h-72 overflow-y-auto pr-1">
             <div class="p-4 text-center text-xs font-mono text-slate-500">Conclua treinos para gerar análise muscular.</div>
           </div>

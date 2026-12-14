@@ -2118,49 +2118,188 @@ function renderPersonalRecords() {
   });
 }
 
-function renderMuscleVolumeAnalysis() {
-  const container = document.getElementById("muscleVolumeAnalysisList");
-  if (!container) return;
-  container.innerHTML = "";
+let muscleHistoryPeriod = 'ALL';
+// Granularidade do gráfico: mantém a mesma linha/pontos e altera apenas o agrupamento temporal.
+let muscleHistoryGranularity = 'WEEK';
 
+function getWorkoutExerciseClassification(exercise) {
   const db = getExerciseDB();
-  const muscleVolume = {};
+  const name = String(exercise?.name || '').trim().toLocaleLowerCase('pt-BR');
+  const found = db.find(item => String(item.name || '').trim().toLocaleLowerCase('pt-BR') === name);
+  return {
+    group: found?.forjaGroup || found?.group || 'Outros',
+    subgroup: found?.forjaSubgroup || 'Geral'
+  };
+}
 
-  state.workouts.forEach(w => {
-    if (!w.exercises) return;
-    w.exercises.forEach(e => {
-      if (!e.name) return;
-      const foundDb = db.find(item => item.name.toLowerCase() === e.name.toLowerCase());
-      const group = foundDb ? foundDb.group : 'Outros';
+function updateMuscleHistorySubgroups() {
+  const groupSelect = document.getElementById('muscleHistoryGroup');
+  const subgroupSelect = document.getElementById('muscleHistorySubgroup');
+  if (!groupSelect || !subgroupSelect) return;
+  const selectedGroup = groupSelect.value;
+  const subgroups = new Set();
+  getExerciseDB().forEach(ex => {
+    const group = ex.forjaGroup || ex.group || 'Outros';
+    if (selectedGroup === 'Todos' || group === selectedGroup) subgroups.add(ex.forjaSubgroup || 'Geral');
+  });
+  const previous = subgroupSelect.value;
+  subgroupSelect.innerHTML = '<option value="Todos">Todos os subgrupos</option>';
+  [...subgroups].sort((a, b) => a.localeCompare(b, 'pt-BR')).forEach(sub => {
+    const option = document.createElement('option');
+    option.value = sub;
+    option.textContent = sub;
+    subgroupSelect.appendChild(option);
+  });
+  subgroupSelect.value = [...subgroups].includes(previous) ? previous : 'Todos';
+}
 
-      let exerciseVol = 0;
-      e.sets.forEach(s => {
-        if (s.completed && s.weight && s.reps) {
-          exerciseVol += (parseFloat(s.weight) * parseFloat(s.reps));
+function setMuscleHistoryPeriod(period) {
+  muscleHistoryPeriod = period;
+  ['1M', '3M', '6M', 'ALL'].forEach(key => {
+    const button = document.getElementById(`musclePeriod-${key}`);
+    if (!button) return;
+    button.className = key === period
+      ? 'px-2 py-1 rounded bg-brand-lime text-black font-bold'
+      : 'px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-400';
+  });
+  renderMuscleVolumeAnalysis();
+}
+
+function setMuscleHistoryGranularity(granularity) {
+  const allowed = ['DAY', 'WEEK', 'MONTH'];
+  if (!allowed.includes(granularity)) return;
+  muscleHistoryGranularity = granularity;
+  allowed.forEach(key => {
+    const button = document.getElementById(`muscleGranularity-${key}`);
+    if (!button) return;
+    button.className = key === granularity
+      ? 'px-3 py-1.5 rounded-lg bg-brand-lime text-black font-bold'
+      : 'px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-400';
+  });
+  renderMuscleVolumeAnalysis();
+}
+
+function getMuscleHistoryCutoff() {
+  if (muscleHistoryPeriod === 'ALL') return null;
+  const cutoff = new Date();
+  cutoff.setHours(0, 0, 0, 0);
+  cutoff.setMonth(cutoff.getMonth() - (muscleHistoryPeriod === '1M' ? 1 : muscleHistoryPeriod === '3M' ? 3 : 6));
+  return cutoff;
+}
+
+function renderMuscleVolumeAnalysis() {
+  const container = document.getElementById('muscleVolumeAnalysisList');
+  if (!container) return;
+  const groupSelect = document.getElementById('muscleHistoryGroup');
+  const subgroupSelect = document.getElementById('muscleHistorySubgroup');
+  if (groupSelect && !groupSelect.dataset.ready) {
+    const groups = [...new Set(getExerciseDB().map(ex => ex.forjaGroup || ex.group || 'Outros'))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+    groupSelect.innerHTML = '<option value="Todos">Todos os grupos</option>';
+    groups.forEach(group => {
+      const option = document.createElement('option');
+      option.value = group;
+      option.textContent = group;
+      groupSelect.appendChild(option);
+    });
+    groupSelect.dataset.ready = '1';
+    updateMuscleHistorySubgroups();
+  }
+
+  const selectedGroup = groupSelect?.value || 'Todos';
+  const selectedSubgroup = subgroupSelect?.value || 'Todos';
+  const cutoff = getMuscleHistoryCutoff();
+  const buckets = new Map();
+  const totalsByGroup = {};
+  const totalsBySubgroup = {};
+  let totalVolume = 0;
+  let totalSets = 0;
+
+  (state.workouts || []).forEach(workout => {
+    const dateValue = String(workout.date || '').slice(0, 10);
+    if (!dateValue) return;
+    const workoutDate = new Date(`${dateValue}T00:00:00`);
+    if (cutoff && workoutDate < cutoff) return;
+    (Array.isArray(workout.exercises) ? workout.exercises : []).forEach(exercise => {
+      if (!exercise?.name) return;
+      const classification = getWorkoutExerciseClassification(exercise);
+      if (selectedGroup !== 'Todos' && classification.group !== selectedGroup) return;
+      if (selectedSubgroup !== 'Todos' && classification.subgroup !== selectedSubgroup) return;
+      let exerciseVolume = 0;
+      let exerciseSets = 0;
+      (Array.isArray(exercise.sets) ? exercise.sets : []).forEach(set => {
+        if (!set.completed) return;
+        const weight = Number(set.weight) || 0;
+        const reps = Number(set.reps) || 0;
+        if (weight > 0 && reps > 0) {
+          exerciseVolume += weight * reps;
+          exerciseSets += 1;
         }
       });
-
-      muscleVolume[group] = (muscleVolume[group] || 0) + exerciseVol;
+      if (!exerciseSets) return;
+      totalVolume += exerciseVolume;
+      totalSets += exerciseSets;
+      totalsByGroup[classification.group] = (totalsByGroup[classification.group] || 0) + exerciseVolume;
+      const muscleLabel = `${classification.group} · ${classification.subgroup}`;
+      totalsBySubgroup[muscleLabel] = (totalsBySubgroup[muscleLabel] || 0) + exerciseVolume;
+      // Agrupa os mesmos pontos do gráfico por dia, semana ou mês, sem alterar seu visual.
+      let bucketKey;
+      if (muscleHistoryGranularity === 'DAY') {
+        bucketKey = dateValue;
+      } else if (muscleHistoryGranularity === 'MONTH') {
+        bucketKey = dateValue.slice(0, 7);
+      } else {
+        const weekStart = new Date(workoutDate);
+        const day = (weekStart.getDay() + 6) % 7;
+        weekStart.setDate(weekStart.getDate() - day);
+        bucketKey = `${weekStart.getFullYear()}-${String(weekStart.getMonth() + 1).padStart(2, '0')}-${String(weekStart.getDate()).padStart(2, '0')}`;
+      }
+      const bucket = buckets.get(bucketKey) || { volume: 0, sets: 0 };
+      bucket.volume += exerciseVolume;
+      bucket.sets += exerciseSets;
+      buckets.set(bucketKey, bucket);
     });
   });
 
-  const entries = Object.entries(muscleVolume);
-  if (entries.length === 0 || Object.values(muscleVolume).every(v => v === 0)) {
-    container.innerHTML = `<div class="p-4 text-center text-xs font-mono text-slate-500">Nenhum dado de volume por grupo muscular registrado.</div>`;
-    return;
+  const volumeEl = document.getElementById('muscleHistoryTotalVolume');
+  const setsEl = document.getElementById('muscleHistoryTotalSets');
+  if (volumeEl) volumeEl.textContent = `${Math.round(totalVolume).toLocaleString('pt-BR')} kg`;
+  if (setsEl) setsEl.textContent = totalSets.toLocaleString('pt-BR');
+
+  const canvas = document.getElementById('muscleHistoryChart');
+  if (canvas && typeof Chart !== 'undefined') {
+    if (window.myMuscleHistoryChart instanceof Chart) window.myMuscleHistoryChart.destroy();
+    const points = [...buckets.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    if (points.length) {
+      window.myMuscleHistoryChart = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: points.map(([date]) => {
+            if (muscleHistoryGranularity === 'DAY') return formatWorkoutDate(date);
+            if (muscleHistoryGranularity === 'MONTH') {
+              const [year, month] = date.split('-').map(Number);
+              return new Date(year, month - 1, 1).toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
+            }
+            return `Sem. ${formatWorkoutDate(date)}`;
+          }),
+          datasets: [{ label: 'Volume realizado (kg)', data: points.map(([, value]) => Math.round(value.volume)), borderColor: '#a3e635', backgroundColor: 'rgba(163,230,53,0.12)', borderWidth: 2, fill: true, tension: 0.3, pointRadius: 3 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: context => `${Number(context.parsed.y).toLocaleString('pt-BR')} kg` } } }, scales: { x: { ticks: { color: '#94a3b8', maxRotation: 45, minRotation: 0, font: { size: 9 } }, grid: { color: '#1e293b' } }, y: { beginAtZero: true, ticks: { color: '#94a3b8', callback: value => `${Number(value).toLocaleString('pt-BR')} kg` }, grid: { color: '#1e293b' } } } }
+      });
+    }
   }
 
-  entries.sort((a, b) => b[1] - a[1]);
-
-  entries.forEach(([group, vol]) => {
-    const div = document.createElement("div");
-    div.className = "bg-slate-900/80 p-3 rounded-xl tactical-border flex justify-between items-center text-xs font-mono";
-    div.innerHTML = `
-      <span class="font-bold text-white uppercase">${group}</span>
-      <span class="text-brand-lime font-bold">${vol.toLocaleString('pt-BR')} kg</span>
-    `;
-    container.appendChild(div);
-  });
+  container.innerHTML = '';
+  const entries = Object.entries(totalsBySubgroup).sort((a, b) => b[1] - a[1]);
+  if (!entries.length) {
+    container.innerHTML = '<div class="p-4 text-center text-xs font-mono text-slate-500">Nenhuma série concluída com carga e repetições encontrada neste filtro/período.</div>';
+  } else {
+    entries.forEach(([group, volume]) => {
+      const row = document.createElement('div');
+      row.className = 'bg-slate-900/80 p-3 rounded-xl tactical-border flex justify-between items-center text-xs font-mono';
+      row.innerHTML = `<span class="font-bold text-white uppercase">${escapeEvaluationText(group)}</span><span class="text-brand-lime font-bold">${Math.round(volume).toLocaleString('pt-BR')} kg</span>`;
+      container.appendChild(row);
+    });
+  }
 }
 
 
