@@ -720,6 +720,86 @@ function renderWorkoutsHistory() {
     });
 }
 
+function closeWeeklyDayDetails() {
+  const modal = document.getElementById('weeklyDayDetailsModal');
+  if (!modal) return;
+  modal.classList.add('hidden');
+  document.body.classList.remove('overflow-hidden');
+}
+
+function openWeeklyDayDetails(dateStr) {
+  const modal = document.getElementById('weeklyDayDetailsModal');
+  const title = document.getElementById('weeklyDayDetailsTitle');
+  const dateLabel = document.getElementById('weeklyDayDetailsDate');
+  const content = document.getElementById('weeklyDayDetailsContent');
+  if (!modal || !title || !dateLabel || !content) return;
+
+  const dayDate = new Date(`${dateStr}T00:00:00`);
+  const weekday = dayDate.toLocaleDateString('pt-BR', { weekday: 'long' });
+  title.textContent = `Atividades de ${weekday}`;
+  dateLabel.textContent = formatWorkoutDate(dateStr);
+
+  const dayWorkouts = (state.workouts || [])
+    .filter(workout => String(workout.date || '').slice(0, 10) === dateStr)
+    .sort((a, b) => {
+      const aTime = a.created_at ? new Date(a.created_at).getTime() : 0;
+      const bTime = b.created_at ? new Date(b.created_at).getTime() : 0;
+      return aTime - bTime;
+    });
+
+  if (!dayWorkouts.length) {
+    content.innerHTML = '<div class="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-center text-xs text-slate-400">Nenhuma atividade encontrada nesta data.</div>';
+  } else {
+    content.innerHTML = dayWorkouts.map((workout, workoutIndex) => {
+      const exercises = Array.isArray(workout.exercises) ? workout.exercises : [];
+      const hasCardio = exercises.some(ex => ex?.type === 'cardio' || isCardioExercise(ex?.name || ''));
+      const hasStrength = exercises.some(ex => !(ex?.type === 'cardio' || isCardioExercise(ex?.name || '')));
+      const activityType = hasCardio && hasStrength ? 'Atividade mista' : hasCardio ? 'Cardio' : 'Musculação';
+      const typeClass = hasCardio && !hasStrength ? 'text-sky-300 bg-sky-400/10 border-sky-400/20' : 'text-brand-lime bg-brand-lime/10 border-brand-lime/20';
+      const time = workout.created_at && !Number.isNaN(new Date(workout.created_at).getTime())
+        ? new Date(workout.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+        : '';
+      const exerciseMarkup = exercises.length ? exercises.map(exercise => {
+        const isCardio = exercise?.type === 'cardio' || isCardioExercise(exercise?.name || '');
+        const sets = Array.isArray(exercise?.sets) ? exercise.sets : [];
+        const completedSets = sets.filter(set => {
+          if (!set?.completed) return false;
+          if (isCardio) return (Number(set.timeMin) || 0) > 0 || (Number(set.timeSec) || 0) > 0 || (Number(set.distanceKm) || 0) > 0 || (Number(set.calories) || 0) > 0;
+          return (Number(set.weight) || 0) > 0 || (Number(set.reps) || 0) > 0;
+        });
+        const setMarkup = completedSets.length ? completedSets.map((set, index) => {
+          if (isCardio) {
+            const minutes = (Number(set.timeMin) || 0) + ((Number(set.timeSec) || 0) / 60);
+            const distance = Number(set.distanceKm) || 0;
+            const calories = Number(set.calories) || 0;
+            return `<span class="inline-flex rounded-md bg-slate-950/80 px-2 py-1 text-[10px] text-slate-300">${minutes ? `${weeklyReportFormatNumber(minutes, 1)} min` : ''}${distance ? `${minutes ? ' · ' : ''}${weeklyReportFormatNumber(distance, 2)} km` : ''}${calories ? ` · ${calories} kcal` : ''}</span>`;
+          }
+          return `<span class="inline-flex rounded-md bg-slate-950/80 px-2 py-1 text-[10px] text-slate-300">${weeklyReportFormatNumber(set.weight)} kg × ${Number(set.reps) || 0} reps</span>`;
+        }).join('') : '<span class="text-[10px] text-slate-500">Sem registro de séries concluídas.</span>';
+        return `<div class="rounded-lg border border-slate-800/80 bg-slate-950/50 p-2.5 space-y-2">
+          <div class="flex items-start justify-between gap-2"><p class="min-w-0 text-xs font-semibold text-white">${escapeEvaluationText(exercise?.name || 'Exercício')}</p><span class="shrink-0 text-[9px] font-mono uppercase ${isCardio ? 'text-sky-300' : 'text-slate-400'}">${isCardio ? 'Cardio' : 'Musculação'}</span></div>
+          <div class="flex flex-wrap gap-1.5">${setMarkup}</div>
+        </div>`;
+      }).join('') : '<p class="text-[10px] text-slate-500">Este registro não possui exercícios detalhados.</p>';
+      const duration = Number(workout.duration_min) > 0 ? `${Number(workout.duration_min)} min` : '';
+      const volume = Number(workout.total_volume_kg) > 0 ? `${weeklyReportFormatNumber(workout.total_volume_kg)} kg de volume` : '';
+      const meta = [time, duration, volume].filter(Boolean).join(' · ');
+      return `<article class="rounded-xl border border-slate-800 bg-slate-900/80 p-3 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0"><p class="text-[9px] font-mono uppercase tracking-wider text-slate-500">Atividade ${workoutIndex + 1}${time ? ` · ${time}` : ''}</p><h4 class="mt-0.5 break-words text-sm font-bold text-white">${escapeEvaluationText(workout.name || 'Treino realizado')}</h4>${meta ? `<p class="mt-1 text-[10px] text-slate-400">${meta}</p>` : ''}</div>
+          <span class="shrink-0 rounded-full border px-2 py-1 text-[9px] font-mono ${typeClass}">${activityType}</span>
+        </div>
+        <div class="space-y-2">${exerciseMarkup}</div>
+      </article>`;
+    }).join('');
+  }
+
+  modal.classList.remove('hidden');
+  document.body.classList.add('overflow-hidden');
+  const closeButton = document.getElementById('weeklyDayDetailsClose');
+  if (closeButton) closeButton.focus();
+}
+
 function renderProfileStats() {
   const countEl = document.getElementById("profileWorkoutsCount");
   const volumeEl = document.getElementById("statWeeklyVolume");
@@ -785,16 +865,26 @@ function renderProfileStats() {
 
       const dayBox = document.createElement("div");
       dayBox.className = "flex flex-col items-center gap-1.5";
-      dayBox.innerHTML = `
-        <div class="w-full aspect-square rounded-xl flex items-center justify-center transition-all ${
-          trainedOnDay 
-            ? 'bg-brand-lime text-black shadow-md glow-lime font-bold' 
-            : 'bg-slate-900/90 text-slate-400 border border-slate-800/60'
-        }">
-          <span class="text-xs font-bold">${trainedOnDay ? '✓' : '-'}</span>
-        </div>
-        <span class="text-[10px] font-mono ${trainedOnDay ? 'text-brand-lime font-bold' : 'text-slate-400'}">${dayObj.label}</span>
-      `;
+      const dayButton = document.createElement("button");
+      dayButton.type = "button";
+      dayButton.className = `w-full aspect-square rounded-xl flex items-center justify-center transition-all ${
+        trainedOnDay
+          ? 'bg-brand-lime text-black shadow-md glow-lime font-bold hover:brightness-110 active:scale-95 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-lime focus:ring-offset-2 focus:ring-offset-[#111620]'
+          : 'bg-slate-900/90 text-slate-400 border border-slate-800/60 cursor-default'
+      }`;
+      dayButton.innerHTML = `<span class="text-xs font-bold">${trainedOnDay ? '✓' : '-'}</span>`;
+      if (trainedOnDay) {
+        dayButton.setAttribute('aria-label', `Ver atividades de ${dayObj.label.toLowerCase()} ${formatWorkoutDate(dayObj.dateStr)}`);
+        dayButton.title = 'Ver atividades realizadas';
+        dayButton.addEventListener('click', () => openWeeklyDayDetails(dayObj.dateStr));
+      } else {
+        dayButton.disabled = true;
+        dayButton.setAttribute('aria-label', `${dayObj.label}: nenhum treino registrado`);
+      }
+      const dayLabel = document.createElement("span");
+      dayLabel.className = `text-[10px] font-mono ${trainedOnDay ? 'text-brand-lime font-bold' : 'text-slate-400'}`;
+      dayLabel.textContent = dayObj.label;
+      dayBox.append(dayButton, dayLabel);
       daysGrid.appendChild(dayBox);
     });
   }
