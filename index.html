@@ -80,6 +80,21 @@
     .library-exercise-image { background: radial-gradient(circle at 50% 45%, rgba(163,230,53,.12), transparent 60%), #080e18; }
     @media (min-width: 640px) { .library-exercise-card:hover { transform: translateY(-1px); } }
   </style>
+<style>
+@media print {
+  body * { visibility: hidden !important; }
+  #weeklyReportPrint, #weeklyReportPrint * { visibility: visible !important; }
+  #weeklyReportPrint { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; background: #ffffff !important; color: #111827 !important; padding: 18px !important; }
+  #weeklyReportPrint .text-white, #weeklyReportPrint .text-slate-200, #weeklyReportPrint .text-slate-300 { color: #111827 !important; }
+  #weeklyReportPrint .text-slate-500, #weeklyReportPrint .text-slate-600 { color: #4b5563 !important; }
+  #weeklyReportPrint .border-slate-800 { border-color: #d1d5db !important; }
+  #weeklyReportPrint .bg-slate-800 { background: #d1d5db !important; }
+  #weeklyReportPrint .bg-brand-lime { background: #a3e635 !important; }
+  #weeklyReportPrint .text-brand-lime { color: #365314 !important; }
+  #weeklyReportPrint .tactical-border { border: 1px solid #d1d5db !important; }
+  button { display: none !important; }
+}
+</style>
 </head>
 <body class="pb-24 select-none antialiased min-h-screen">
 
@@ -292,11 +307,12 @@
       </div>
 
       <!-- Abas Internas da Tela de Evolução -->
-      <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800/80 text-[10px] font-mono">
+      <div class="grid grid-cols-5 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800/80 text-[9px] sm:text-[10px] font-mono">
         <button type="button" id="progTabBtn-overview" onclick="switchProgressTab('overview')" class="py-2 font-bold rounded-lg bg-brand-lime text-black transition-all">Visão Geral</button>
         <button type="button" id="progTabBtn-loads" onclick="switchProgressTab('loads')" class="py-2 font-bold rounded-lg text-slate-400 hover:text-white transition-all">Cargas</button>
         <button type="button" id="progTabBtn-prs" onclick="switchProgressTab('prs')" class="py-2 font-bold rounded-lg text-slate-400 hover:text-white transition-all">Recordes</button>
         <button type="button" id="progTabBtn-analysis" onclick="switchProgressTab('analysis')" class="py-2 font-bold rounded-lg text-slate-400 hover:text-white transition-all">Análise</button>
+        <button type="button" id="progTabBtn-weekly-report" onclick="switchProgressTab('weekly-report')" class="py-2 font-bold rounded-lg text-slate-400 hover:text-white transition-all">Relatório</button>
       </div>
 
       <!-- 1. ABA: VISÃO GERAL -->
@@ -447,6 +463,30 @@
           <div id="muscleVolumeAnalysisList" class="space-y-2 max-h-72 overflow-y-auto pr-1">
             <div class="p-4 text-center text-xs font-mono text-slate-500">Conclua treinos para gerar análise muscular.</div>
           </div>
+        </div>
+      </div>
+
+      <!-- 5. ABA: RELATÓRIO SEMANAL -->
+      <div id="progSub-weekly-report" class="hidden space-y-3">
+        <div class="bg-[#111620] rounded-2xl p-4 tactical-border space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs font-mono uppercase text-slate-200">Relatório semanal</h3>
+              <p class="text-[10px] text-slate-500 mt-1">Resumo das atividades efetivamente concluídas.</p>
+            </div>
+            <span class="text-[9px] font-mono text-brand-lime border border-brand-lime/30 rounded-lg px-2 py-1">FORJA REPORT</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" onclick="changeWeeklyReportWeek(-1)" class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 text-slate-300" aria-label="Semana anterior">‹</button>
+            <span id="weeklyReportRange" class="text-[11px] font-mono font-bold text-white text-center">Semana atual</span>
+            <button type="button" onclick="changeWeeklyReportWeek(1)" class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-800 text-slate-300" aria-label="Próxima semana">›</button>
+          </div>
+          <div id="weeklyReportContent" class="space-y-3">
+            <p class="text-xs text-slate-500 text-center py-5">Carregando relatório semanal...</p>
+          </div>
+          <button type="button" id="weeklyReportPrintButton" onclick="printWeeklyReport()" class="w-full py-3 rounded-xl bg-brand-lime text-black font-mono font-extrabold text-xs uppercase hover:brightness-110">
+            <span aria-hidden="true">↗</span> Imprimir / Salvar em PDF
+          </button>
         </div>
       </div>
     </section>
