@@ -47,6 +47,8 @@ const state = {
   activeEquipmentFilter: 'Todos'
 };
 
+let editingWorkoutId = null;
+let editingWorkoutDraft = null;
 let progressChartInstance = null;
 let animationInterval = null;
 const DEFAULT_FALLBACK_IMG = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 24 24' fill='none' stroke='%23a3e635' stroke-width='1.5'%3E%3Cpath d='M6.5 6.5h11M6.5 17.5h11M4 9.5h16M4 14.5h16M2 12h20'/%3E%3C/svg%3E";
@@ -715,6 +717,7 @@ function renderWorkoutsHistory() {
           </div>
         </summary>
         <div class="mt-3 pt-3 border-t border-slate-800 space-y-2">${exerciseDetails}</div>
+        <div class="mt-3 flex justify-end"><button type="button" onclick='openWorkoutEditor("${String(wk.id || "").replace(/[^a-zA-Z0-9-]/g, "")}")' class="rounded-lg border border-brand-lime/40 bg-brand-lime/10 px-3 py-2 text-[10px] font-bold tracking-wider text-brand-lime hover:bg-brand-lime hover:text-black">EDITAR REGISTRO</button></div>
       `;
       container.appendChild(div);
     });
@@ -1703,6 +1706,7 @@ function loadTemplateIntoWorkout(templateId) {
   if (!tpl) return;
 
   state.activeWorkout.name = tpl.title;
+  state.activeWorkout.source = "template";
   const nameInput = document.getElementById("activeWorkoutName");
   if (nameInput) nameInput.value = tpl.title;
 
@@ -1905,52 +1909,145 @@ function formatWorkoutDate(dateValue) {
 }
 
 async function finishActiveWorkout() {
-  if (state.activeWorkout.exercises.length === 0) {
+  if (!state.activeWorkout.exercises.length) {
     FORJA.notify("Adicione pelo menos um exercício antes de concluir o treino!");
     return;
   }
+  const currentName = document.getElementById("activeWorkoutName")?.value.trim() || "Treino Personalizado";
+  const isTemplate = state.activeWorkout.source === "template";
+  if (isTemplate) return saveFinishedActiveWorkout(currentName);
+  openFinishWorkoutNameModal(currentName);
+}
 
-  let totalVolume = 0;
+function suggestWorkoutName() {
+  const db = getExerciseDB();
+  const groups = [];
   state.activeWorkout.exercises.forEach(ex => {
-    if (ex.sets) {
-      ex.sets.forEach(s => {
-        if (s.completed && s.weight && s.reps) {
-          totalVolume += (s.weight * s.reps);
-        }
-      });
-    }
+    const found = db.find(item => String(item.name).toLowerCase() === String(ex.name).toLowerCase());
+    const group = found?.group || (isCardioExercise(ex.name) ? "Cardio" : "Treino personalizado");
+    if (!groups.includes(group)) groups.push(group);
   });
+  if (!groups.length) return "Treino Personalizado";
+  return groups.length <= 2 ? `Treino de ${groups.join(" e ")}` : `Treino de ${groups.slice(0, 2).join(" e ")} + outros`;
+}
 
+function openFinishWorkoutNameModal(currentName) {
+  document.getElementById('finishWorkoutNameModal')?.remove();
+  const suggested = currentName && currentName !== 'Treino Personalizado' ? currentName : suggestWorkoutName();
+  const modal = document.createElement('div');
+  modal.id = 'finishWorkoutNameModal';
+  modal.className = 'fixed inset-0 z-[10020] grid place-items-center bg-black/80 p-4 backdrop-blur-sm';
+  modal.innerHTML = `<section class="w-full max-w-md rounded-2xl border border-brand-lime/30 bg-[#111a25] p-5 shadow-2xl"><p class="text-[10px] font-mono font-bold tracking-[.2em] text-brand-lime">FORJA • FINALIZAÇÃO</p><h2 class="mt-2 text-xl font-black text-white">Dê um nome ao seu treino</h2><p class="mt-1 text-xs text-slate-400">Personalize o registro que aparecerá no seu histórico.</p><label class="mt-5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">Nome da sessão</label><input id="finishWorkoutNameInput" maxlength="70" class="mt-2 w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-sm text-white outline-none focus:border-brand-lime" value="${escapeEvaluationText(suggested)}"><div class="mt-5 grid grid-cols-2 gap-2"><button id="finishWorkoutSkip" class="rounded-lg border border-slate-700 px-3 py-3 text-[10px] font-bold text-slate-300">SEM ALTERAR</button><button id="finishWorkoutSave" class="rounded-lg bg-brand-lime px-3 py-3 text-[10px] font-black text-black">SALVAR TREINO</button></div></section>`;
+  document.body.appendChild(modal);
+  const input = modal.querySelector('#finishWorkoutNameInput'); input.focus(); input.select();
+  modal.querySelector('#finishWorkoutSave').onclick = () => { const name = input.value.trim() || 'Treino Personalizado'; modal.remove(); saveFinishedActiveWorkout(name); };
+  modal.querySelector('#finishWorkoutSkip').onclick = () => { modal.remove(); saveFinishedActiveWorkout('Treino Personalizado'); };
+}
+
+async function saveFinishedActiveWorkout(workoutName) {
+  let totalVolume = 0;
+  state.activeWorkout.exercises.forEach(ex => (ex.sets || []).forEach(set => {
+    if (set.completed && set.weight && set.reps) totalVolume += Number(set.weight) * Number(set.reps);
+  }));
   const workoutPayload = {
     user_id: state.user ? state.user.id : null,
-    name: document.getElementById("activeWorkoutName").value.trim() || "Treino Concluído",
-    date: document.getElementById("activeWorkoutDate")?.value || getLocalWorkoutDate(),
+    name: workoutName || 'Treino Personalizado',
+    date: document.getElementById('activeWorkoutDate')?.value || getLocalWorkoutDate(),
     total_volume_kg: totalVolume,
-    exercises: state.activeWorkout.exercises
+    exercises: JSON.parse(JSON.stringify(state.activeWorkout.exercises))
   };
-
   if (supabaseClient && state.user) {
-    const { error } = await supabaseClient.from('workouts').insert([workoutPayload]);
-    if (error) {
-      FORJA.notify("Erro ao salvar treino no banco: " + error.message);
-      return;
-    }
-  }
-
-  state.workouts.push(workoutPayload);
-  
-  addXP(150, "Treino Concluído");
-
-  FORJA.notify(`🔥 Treino finalizado com sucesso!
-Volume total: ${totalVolume} kg
-+150 XP acumulados!`);
-
-  state.activeWorkout = { name: "Treino Personalizado", exercises: [] };
-  const workoutDateInput = document.getElementById("activeWorkoutDate");
-  if (workoutDateInput) workoutDateInput.value = getLocalWorkoutDate();
-  renderAll();
-  switchTab('home');
+    const { data, error } = await supabaseClient.from('workouts').insert([workoutPayload]).select().single();
+    if (error) { FORJA.notify('Erro ao salvar treino no banco: ' + error.message); return; }
+    state.workouts.push(data || workoutPayload);
+  } else state.workouts.push(workoutPayload);
+  addXP(150, 'Treino Concluído');
+  FORJA.notify(`🔥 ${workoutPayload.name} salvo com sucesso!\nVolume total: ${totalVolume} kg\n+150 XP acumulados!`);
+  state.activeWorkout = { name: 'Treino Personalizado', exercises: [] };
+  const nameInput = document.getElementById('activeWorkoutName'); if (nameInput) nameInput.value = 'Treino Personalizado';
+  const workoutDateInput = document.getElementById('activeWorkoutDate'); if (workoutDateInput) workoutDateInput.value = getLocalWorkoutDate();
+  renderAll(); switchTab('home');
 }
+
+function openWorkoutEditor(workoutId) {
+  const workout = state.workouts.find(item => String(item.id || '') === String(workoutId));
+  if (!workout) { FORJA.notify('Não foi possível localizar este registro para edição.'); return; }
+  editingWorkoutId = workoutId;
+  editingWorkoutDraft = JSON.parse(JSON.stringify(workout));
+  renderWorkoutEditorModal();
+}
+
+function renderWorkoutEditorModal() {
+  document.getElementById('editWorkoutModal')?.remove();
+  const draft = editingWorkoutDraft;
+  const modal = document.createElement('div'); modal.id = 'editWorkoutModal';
+  modal.className = 'fixed inset-0 z-[10020] overflow-y-auto bg-black/85 p-3 backdrop-blur-sm';
+  const exerciseHtml = (draft.exercises || []).map((ex, ei) => {
+    const cardio = ex.type === 'cardio' || isCardioExercise(ex.name);
+    const sets = (ex.sets || []).map((set, si) => `<div class="grid grid-cols-2 sm:grid-cols-5 gap-2 rounded-lg bg-slate-950 p-2" data-set-row="${ei}-${si}">${cardio ? `<label class="text-[9px] text-slate-400">Min<input data-field="timeMin" type="number" min="0" value="${Number(set.timeMin||0)}" class="mt-1 w-full rounded bg-slate-900 p-2 text-white"></label><label class="text-[9px] text-slate-400">Seg<input data-field="timeSec" type="number" min="0" value="${Number(set.timeSec||0)}" class="mt-1 w-full rounded bg-slate-900 p-2 text-white"></label><label class="text-[9px] text-slate-400">Km<input data-field="distanceKm" type="number" step="0.01" min="0" value="${Number(set.distanceKm||0)}" class="mt-1 w-full rounded bg-slate-900 p-2 text-white"></label><label class="text-[9px] text-slate-400">Kcal<input data-field="calories" type="number" min="0" value="${Number(set.calories||0)}" class="mt-1 w-full rounded bg-slate-900 p-2 text-white"></label>` : `<label class="text-[9px] text-slate-400">Carga (kg)<input data-field="weight" type="number" step="0.5" min="0" value="${Number(set.weight||0)}" class="mt-1 w-full rounded bg-slate-900 p-2 text-white"></label><label class="text-[9px] text-slate-400">Repetições<input data-field="reps" type="number" min="0" value="${Number(set.reps||0)}" class="mt-1 w-full rounded bg-slate-900 p-2 text-white"></label>`}<label class="flex items-center gap-2 text-[9px] text-slate-300"><input data-field="completed" type="checkbox" ${set.completed?'checked':''}> Concluída</label><button type="button" onclick="removeWorkoutDraftSet(${ei},${si})" class="text-[9px] text-rose-400">REMOVER SÉRIE</button></div>`).join('');
+    return `<article class="rounded-xl border border-slate-800 bg-slate-900/70 p-3" data-exercise-index="${ei}"><div class="flex items-center justify-between gap-2"><input data-ex-name value="${escapeEvaluationText(ex.name||'')}" class="min-w-0 flex-1 rounded bg-slate-950 p-2 text-sm font-bold text-white"><button type="button" onclick="removeWorkoutDraftExercise(${ei})" class="text-[9px] font-bold text-rose-400">EXCLUIR</button></div><div class="mt-2 space-y-2">${sets}</div><button type="button" onclick="addWorkoutDraftSet(${ei})" class="mt-2 text-[9px] font-bold text-brand-lime">+ ADICIONAR SÉRIE</button></article>`;
+  }).join('');
+  modal.innerHTML = `<div class="mx-auto my-4 w-full max-w-2xl rounded-2xl border border-brand-lime/25 bg-[#111a25] p-4 shadow-2xl sm:p-5"><div class="flex items-start justify-between"><div><p class="text-[10px] font-mono font-bold tracking-[.2em] text-brand-lime">FORJA • HISTÓRICO</p><h2 class="mt-1 text-xl font-black text-white">Editar treino realizado</h2></div><button onclick="closeWorkoutEditor()" class="text-2xl text-slate-400">×</button></div><div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"><label class="text-[10px] font-bold uppercase text-slate-400">Nome<input id="editWorkoutName" maxlength="70" value="${escapeEvaluationText(draft.name||'')}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white"></label><label class="text-[10px] font-bold uppercase text-slate-400">Data<input id="editWorkoutDate" type="date" value="${String(draft.date||'').slice(0,10)}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white"></label></div><div id="editWorkoutExercises" class="mt-4 space-y-3">${exerciseHtml || '<p class="text-xs text-slate-500">Nenhum exercício neste registro.</p>'}</div><div class="mt-4 rounded-xl border border-dashed border-slate-700 p-3"><label class="text-[10px] font-bold uppercase text-slate-400">Adicionar exercício do Arsenal</label><div class="mt-2 flex gap-2"><input id="editWorkoutAddExercise" list="exerciseSuggestionsList" placeholder="Digite o nome do exercício" class="min-w-0 flex-1 rounded-lg bg-slate-950 p-2.5 text-sm text-white"><button onclick="addWorkoutDraftExercise()" class="rounded-lg bg-brand-lime px-3 text-[10px] font-black text-black">ADICIONAR</button></div></div><div class="mt-5 grid grid-cols-2 gap-2"><button onclick="closeWorkoutEditor()" class="rounded-lg border border-slate-700 py-3 text-[10px] font-bold text-slate-300">CANCELAR</button><button onclick="saveWorkoutEditor()" class="rounded-lg bg-brand-lime py-3 text-[10px] font-black text-black">SALVAR ALTERAÇÕES</button></div></div>`;
+  document.body.appendChild(modal);
+}
+
+function closeWorkoutEditor() { document.getElementById('editWorkoutModal')?.remove(); editingWorkoutId = null; editingWorkoutDraft = null; }
+function syncWorkoutEditorFields() {
+  const modal = document.getElementById('editWorkoutModal'); if (!modal || !editingWorkoutDraft) return;
+  const name = modal.querySelector('#editWorkoutName'); const date = modal.querySelector('#editWorkoutDate');
+  if (name) editingWorkoutDraft.name = name.value; if (date) editingWorkoutDraft.date = date.value;
+  modal.querySelectorAll('[data-exercise-index]').forEach(card => { const ei = Number(card.dataset.exerciseIndex); const ex = editingWorkoutDraft.exercises[ei]; if (!ex) return;
+    const exName = card.querySelector('[data-ex-name]'); if (exName) ex.name = exName.value;
+    card.querySelectorAll('[data-set-row]').forEach(row => { const setIndex = Number(row.dataset.setRow.split('-')[1]); const set = ex.sets[setIndex]; if (!set) return; row.querySelectorAll('[data-field]').forEach(input => { const field = input.dataset.field; set[field] = field === 'completed' ? input.checked : (input.value === '' ? 0 : Number(input.value)); }); });
+  });
+}
+function removeWorkoutDraftExercise(index) { syncWorkoutEditorFields(); editingWorkoutDraft.exercises.splice(index,1); renderWorkoutEditorModal(); }
+function addWorkoutDraftExercise() {
+  syncWorkoutEditorFields();
+  const input = document.getElementById('editWorkoutAddExercise'); const name = input?.value.trim(); if (!name) return;
+  const db = getExerciseDB(); const found = db.find(ex => ex.name.toLowerCase() === name.toLowerCase());
+  const cardio = isCardioExercise(name) || found?.type === 'cardio';
+  editingWorkoutDraft.exercises.push({ name: found?.name || name, type: cardio ? 'cardio' : 'weight_reps', sets: [cardio ? createCardioSet({timeMin:10}) : {weight:0,reps:0,completed:false}] });
+  renderWorkoutEditorModal();
+}
+function addWorkoutDraftSet(index) {
+  syncWorkoutEditorFields();
+  const ex = editingWorkoutDraft.exercises[index]; const cardio = ex.type === 'cardio' || isCardioExercise(ex.name);
+  ex.sets = ex.sets || []; ex.sets.push(cardio ? createCardioSet({timeMin:10}) : {weight:0,reps:0,completed:false}); renderWorkoutEditorModal();
+}
+function removeWorkoutDraftSet(exIndex,setIndex) { syncWorkoutEditorFields(); editingWorkoutDraft.exercises[exIndex].sets.splice(setIndex,1); renderWorkoutEditorModal(); }
+
+async function saveWorkoutEditor() {
+  const modal = document.getElementById('editWorkoutModal');
+  editingWorkoutDraft.name = document.getElementById('editWorkoutName').value.trim() || 'Treino realizado';
+  editingWorkoutDraft.date = document.getElementById('editWorkoutDate').value || editingWorkoutDraft.date;
+  modal.querySelectorAll('[data-exercise-index]').forEach(card => {
+    const ei = Number(card.dataset.exerciseIndex); const ex = editingWorkoutDraft.exercises[ei];
+    ex.name = card.querySelector('[data-ex-name]').value.trim() || ex.name;
+    card.querySelectorAll('[data-set-row]').forEach(row => {
+      const [_, setIndex] = row.dataset.setRow.split('-').map(Number); const set = ex.sets[setIndex];
+      row.querySelectorAll('[data-field]').forEach(input => { const field = input.dataset.field; set[field] = field === 'completed' ? input.checked : (input.value === '' ? 0 : Number(input.value)); });
+    });
+  });
+  editingWorkoutDraft.total_volume_kg = (editingWorkoutDraft.exercises||[]).reduce((total,ex) => total + (ex.sets||[]).reduce((sum,set) => sum + (set.completed && set.weight && set.reps ? Number(set.weight)*Number(set.reps) : 0),0),0);
+  const original = state.workouts.find(w => String(w.id||'') === String(editingWorkoutId));
+  if (supabaseClient && state.user && original?.id) {
+    const payload = { name: editingWorkoutDraft.name, date: editingWorkoutDraft.date, exercises: editingWorkoutDraft.exercises, total_volume_kg: editingWorkoutDraft.total_volume_kg };
+    const { data, error } = await supabaseClient.from('workouts').update(payload).eq('id', original.id).eq('user_id', state.user.id).select().single();
+    if (error) { FORJA.notify('Não foi possível atualizar o treino: ' + error.message); return; }
+    Object.assign(original, data || payload);
+  } else if (original) Object.assign(original, editingWorkoutDraft);
+  closeWorkoutEditor(); renderAll(); FORJA.notify('Registro de treino atualizado com sucesso!');
+}
+
+// Ações chamadas pelos botões renderizados dinamicamente no histórico/editor.
+window.openWorkoutEditor = openWorkoutEditor;
+window.closeWorkoutEditor = closeWorkoutEditor;
+window.saveWorkoutEditor = saveWorkoutEditor;
+window.addWorkoutDraftExercise = addWorkoutDraftExercise;
+window.removeWorkoutDraftExercise = removeWorkoutDraftExercise;
+window.addWorkoutDraftSet = addWorkoutDraftSet;
+window.removeWorkoutDraftSet = removeWorkoutDraftSet;
 
 /* -------------------------------------------------------------
    GRÁFICO DE EVOLUÇÃO E PROGRESSO DE CARGAS
