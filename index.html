@@ -86,8 +86,8 @@
     .library-exercise-image { background: radial-gradient(circle at 50% 45%, rgba(163,230,53,.12), transparent 60%), #080e18; }
     @media (min-width: 640px) { .library-exercise-card:hover { transform: translateY(-1px); } }
 
-    /* FORJA: reserva espaço real para as áreas seguras do iPhone */
-    @media screen {
+    /* FORJA: áreas seguras aplicadas somente em dispositivos móveis */
+    @media screen and (max-width: 767px) {
       body {
         padding-bottom: calc(7rem + max(env(safe-area-inset-bottom, 0px), 30px)) !important;
       }
@@ -95,7 +95,7 @@
         padding-top: calc(max(env(safe-area-inset-top, 0px), 44px) + 12px) !important;
       }
       nav.forja-bottom-nav {
-        padding-bottom: max(env(safe-area-inset-bottom, 0px) + 24px, 30px) !important;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px) + 16px, 30px) !important;
       }
     }
   </style>
