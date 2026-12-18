@@ -1884,7 +1884,7 @@ function setProgressMetricMode(mode) {
    PAINEL DE EVOLUÇÃO & PERFORMANCE PROFISSIONAL (FORJA)
 -------------------------------------------------------------- */
 function switchProgressTab(subTab) {
-  const subTabs = ['overview', 'loads', 'prs', 'analysis'];
+  const subTabs = ['overview', 'loads', 'prs', 'analysis', 'weekly-report'];
   subTabs.forEach(t => {
     const el = document.getElementById(`progSub-${t}`);
     const btn = document.getElementById(`progTabBtn-${t}`);
@@ -1905,6 +1905,7 @@ function switchProgressTab(subTab) {
   if (subTab === 'loads') updateProgressChart();
   if (subTab === 'prs') renderPersonalRecords();
   if (subTab === 'analysis') renderMuscleVolumeAnalysis();
+  if (subTab === 'weekly-report') renderWeeklyReport();
 }
 
 function renderOverviewProgressStats() {
@@ -2117,6 +2118,193 @@ function renderPersonalRecords() {
     container.appendChild(div);
   });
 }
+
+
+
+/* -------------------------------------------------------------
+   RELATÓRIO SEMANAL FORJA
+   Calculado a partir dos treinos já salvos; não cria tabelas novas.
+-------------------------------------------------------------- */
+let weeklyReportOffset = 0;
+
+function getWeeklyReportRange(offset = weeklyReportOffset) {
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const day = start.getDay();
+  start.setDate(start.getDate() + (day === 0 ? -6 : 1 - day) + (offset * 7));
+  const end = new Date(start);
+  end.setDate(end.getDate() + 6);
+  return { start, end };
+}
+
+function weeklyReportDateKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+function weeklyReportFormatDate(date) {
+  return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function weeklyReportFormatNumber(value, digits = 0) {
+  return Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: digits, minimumFractionDigits: digits });
+}
+
+function getWeeklyReportStats(start, end) {
+  const startKey = weeklyReportDateKey(start);
+  const endKey = weeklyReportDateKey(end);
+  const weekWorkouts = (state.workouts || []).filter(workout => {
+    const date = String(workout.date || '').slice(0, 10);
+    return date >= startKey && date <= endKey;
+  });
+
+  const stats = {
+    workouts: 0, volume: 0, completedSets: 0, completedExercises: 0,
+    trainingDays: new Set(), cardioSessions: 0, cardioMinutes: 0,
+    cardioDistance: 0, cardioCalories: 0, groups: {}, workoutNames: []
+  };
+
+  weekWorkouts.forEach(workout => {
+    const exercises = Array.isArray(workout.exercises) ? workout.exercises : [];
+    let workoutHasCompletedActivity = false;
+    exercises.forEach(exercise => {
+      const isCardio = exercise?.type === 'cardio' || isCardioExercise(exercise?.name || '');
+      const sets = Array.isArray(exercise?.sets) ? exercise.sets : [];
+      let exerciseHadCompletedSet = false;
+
+      sets.forEach(set => {
+        if (!set?.completed) return;
+        if (isCardio) {
+          const minutes = (Number(set.timeMin) || 0) + ((Number(set.timeSec) || 0) / 60);
+          const distance = Number(set.distanceKm) || 0;
+          const calories = Number(set.calories) || 0;
+          if (minutes <= 0 && distance <= 0 && calories <= 0) return;
+          stats.cardioMinutes += minutes;
+          stats.cardioDistance += distance;
+          stats.cardioCalories += calories;
+          stats.cardioSessions += 1;
+          exerciseHadCompletedSet = true;
+          workoutHasCompletedActivity = true;
+        } else {
+          const weight = Number(set.weight) || 0;
+          const reps = Number(set.reps) || 0;
+          if (weight <= 0 || reps <= 0) return;
+          const volume = weight * reps;
+          stats.volume += volume;
+          stats.completedSets += 1;
+          exerciseHadCompletedSet = true;
+          workoutHasCompletedActivity = true;
+          const classification = getWorkoutExerciseClassification(exercise);
+          const group = classification.group || 'Outros';
+          stats.groups[group] = (stats.groups[group] || 0) + volume;
+        }
+      });
+
+      if (exerciseHadCompletedSet) stats.completedExercises += 1;
+    });
+
+    if (workoutHasCompletedActivity) {
+      stats.workouts += 1;
+      stats.trainingDays.add(String(workout.date || '').slice(0, 10));
+      stats.workoutNames.push({ name: workout.name || 'Treino', date: String(workout.date || '').slice(0, 10) });
+    }
+  });
+
+  return stats;
+}
+
+function changeWeeklyReportWeek(direction) {
+  weeklyReportOffset += direction;
+  renderWeeklyReport();
+}
+
+function renderWeeklyReport() {
+  const root = document.getElementById('weeklyReportContent');
+  const rangeLabel = document.getElementById('weeklyReportRange');
+  if (!root) return;
+
+  const { start, end } = getWeeklyReportRange();
+  if (rangeLabel) rangeLabel.textContent = `${weeklyReportFormatDate(start)} — ${weeklyReportFormatDate(end)}`;
+
+  const current = getWeeklyReportStats(start, end);
+  const previousStart = new Date(start);
+  previousStart.setDate(previousStart.getDate() - 7);
+  const previousEnd = new Date(end);
+  previousEnd.setDate(previousEnd.getDate() - 7);
+  const previous = getWeeklyReportStats(previousStart, previousEnd);
+  const weeklyGoal = Number(state.weeklyGoal) || 5;
+  const goalPercent = Math.min(Math.round((current.trainingDays.size / weeklyGoal) * 100), 100);
+
+  const deltaLabel = (now, before, unit = '') => {
+    if (!before) return now > 0 ? 'Sem base anterior' : '—';
+    const pct = Math.round(((now - before) / before) * 100);
+    return `${pct > 0 ? '+' : ''}${pct}%${unit}`;
+  };
+
+  const groupEntries = Object.entries(current.groups).sort((a, b) => b[1] - a[1]);
+  const maxGroupVolume = Math.max(1, ...groupEntries.map(([, volume]) => volume));
+  const groupHtml = groupEntries.length ? groupEntries.map(([group, volume]) => `
+    <div class="space-y-1">
+      <div class="flex justify-between gap-2 text-[11px]"><span class="text-slate-300">${group}</span><strong class="text-white">${weeklyReportFormatNumber(volume)} kg</strong></div>
+      <div class="h-2 rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-brand-lime" style="width:${Math.max(2, (volume / maxGroupVolume) * 100)}%"></div></div>
+    </div>`).join('') : '<p class="text-xs text-slate-500">Ainda não há séries de musculação concluídas neste período.</p>';
+
+  const dayNames = ['SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB', 'DOM'];
+  const dayHtml = dayNames.map((label, index) => {
+    const dayDate = new Date(start);
+    dayDate.setDate(dayDate.getDate() + index);
+    const active = current.trainingDays.has(weeklyReportDateKey(dayDate));
+    return `<div class="flex-1 rounded-lg p-2 text-center ${active ? 'bg-brand-lime/15 border border-brand-lime/40' : 'bg-slate-950 border border-slate-800'}"><div class="text-[9px] font-mono ${active ? 'text-brand-lime' : 'text-slate-500'}">${label}</div><div class="mt-1 text-xs font-bold ${active ? 'text-white' : 'text-slate-600'}">${active ? '✓' : '·'}</div></div>`;
+  }).join('');
+
+  const workoutsHtml = current.workoutNames.length ? current.workoutNames
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(item => `<div class="flex justify-between gap-3 py-2 border-b border-slate-800 last:border-0"><span class="text-xs text-slate-200">${item.name}</span><span class="text-[10px] text-slate-500 font-mono">${formatWorkoutDate(item.date)}</span></div>`).join('') : '<p class="text-xs text-slate-500">Nenhum treino concluído nesta semana.</p>';
+
+  root.innerHTML = `
+    <div id="weeklyReportPrint" class="space-y-3">
+      <div class="grid grid-cols-2 gap-2">
+        <div class="bg-[#111620] rounded-xl p-3 tactical-border"><p class="text-[9px] font-mono uppercase text-slate-500">Treinos realizados</p><p class="text-2xl font-display font-extrabold text-brand-lime">${current.workouts}</p><p class="text-[9px] text-slate-500">${deltaLabel(current.workouts, previous.workouts)} vs. semana anterior</p></div>
+        <div class="bg-[#111620] rounded-xl p-3 tactical-border"><p class="text-[9px] font-mono uppercase text-slate-500">Volume de musculação</p><p class="text-2xl font-display font-extrabold text-white">${weeklyReportFormatNumber(current.volume)} <span class="text-xs">kg</span></p><p class="text-[9px] text-slate-500">${deltaLabel(current.volume, previous.volume)} vs. semana anterior</p></div>
+        <div class="bg-[#111620] rounded-xl p-3 tactical-border"><p class="text-[9px] font-mono uppercase text-slate-500">Séries concluídas</p><p class="text-2xl font-display font-extrabold text-white">${current.completedSets}</p><p class="text-[9px] text-slate-500">${current.completedExercises} exercícios executados</p></div>
+        <div class="bg-[#111620] rounded-xl p-3 tactical-border"><p class="text-[9px] font-mono uppercase text-slate-500">Meta semanal</p><p class="text-2xl font-display font-extrabold text-white">${goalPercent}%</p><p class="text-[9px] text-slate-500">${current.trainingDays.size} de ${weeklyGoal} dias de treino</p></div>
+      </div>
+
+      <div class="bg-[#111620] rounded-xl p-3 tactical-border space-y-3">
+        <div class="flex justify-between items-center"><h4 class="text-[10px] font-mono uppercase text-slate-300">Consistência na semana</h4><span class="text-[10px] text-brand-lime font-bold">${current.trainingDays.size}/7 dias</span></div>
+        <div class="flex gap-1.5">${dayHtml}</div>
+      </div>
+
+      <div class="bg-[#111620] rounded-xl p-3 tactical-border space-y-3">
+        <h4 class="text-[10px] font-mono uppercase text-slate-300">Volume por grupamento muscular</h4>
+        ${groupHtml}
+      </div>
+
+      <div class="bg-[#111620] rounded-xl p-3 tactical-border space-y-3">
+        <h4 class="text-[10px] font-mono uppercase text-slate-300">Cardio realizado</h4>
+        <div class="grid grid-cols-3 gap-2">
+          <div><p class="text-[9px] text-slate-500">Tempo</p><p class="text-sm font-bold text-white">${weeklyReportFormatNumber(current.cardioMinutes, 0)} min</p></div>
+          <div><p class="text-[9px] text-slate-500">Distância</p><p class="text-sm font-bold text-white">${weeklyReportFormatNumber(current.cardioDistance, 2)} km</p></div>
+          <div><p class="text-[9px] text-slate-500">Calorias</p><p class="text-sm font-bold text-white">${weeklyReportFormatNumber(current.cardioCalories)} kcal</p></div>
+        </div>
+        <p class="text-[9px] text-slate-500">${current.cardioSessions} etapa(s) de cardio concluída(s). Cardio não é somado ao volume de musculação.</p>
+      </div>
+
+      <div class="bg-[#111620] rounded-xl p-3 tactical-border space-y-2">
+        <h4 class="text-[10px] font-mono uppercase text-slate-300">Treinos registrados</h4>
+        ${workoutsHtml}
+      </div>
+      <p class="text-[9px] text-slate-500">Relatório calculado com atividades concluídas e salvas no histórico do FORJA. Comparativo considera a semana imediatamente anterior.</p>
+    </div>`;
+
+  const printButton = document.getElementById('weeklyReportPrintButton');
+  if (printButton) printButton.disabled = false;
+}
+
+function printWeeklyReport() {
+  if (!document.getElementById('weeklyReportPrint')) return;
+  window.print();
+}
+
 
 let muscleHistoryPeriod = 'ALL';
 // Granularidade do gráfico: mantém a mesma linha/pontos e altera apenas o agrupamento temporal.
