@@ -39,7 +39,8 @@ const state = {
   restTimer: {
     total: 60,
     remaining: 60,
-    intervalId: null
+    intervalId: null,
+    endAt: null
   },
   libraryContext: 'workout',
   activeGroupFilter: 'Todos',
@@ -182,6 +183,24 @@ document.addEventListener("DOMContentLoaded", async () => {
   populateExerciseSuggestions();
   const workoutDateInput = document.getElementById("activeWorkoutDate");
   if (workoutDateInput) workoutDateInput.value = getLocalWorkoutDate();
+
+  // Preserva alterações feitas nos campos mesmo antes de trocar de tela.
+  ['activeWorkoutName', 'activeWorkoutDate'].forEach(id => {
+    const field = document.getElementById(id);
+    if (field) {
+      field.addEventListener('input', persistActiveWorkout);
+      field.addEventListener('change', persistActiveWorkout);
+    }
+  });
+
+  // O navegador pode suspender timers em segundo plano. Ao voltar, recalculamos pelo relógio real.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshRestTimerFromClock();
+    persistActiveWorkout();
+  });
+  window.addEventListener('pagehide', persistActiveWorkout);
+  window.addEventListener('beforeunload', persistActiveWorkout);
+
   await checkSession();
 });
 
@@ -409,6 +428,7 @@ async function updateProfileFullName() {
     }
   }
 
+  updateHeaderProfileName();
   FORJA.notify("Nome de perfil atualizado com sucesso!");
   renderProfileStats();
 }
@@ -423,17 +443,129 @@ function applyRoleUI(role) {
   }
 }
 
+
+function getProfileDisplayName() {
+  const profileName = state.userProfile?.full_name?.trim();
+  const metadataName = state.user?.user_metadata?.full_name?.trim();
+  const emailName = state.user?.email ? state.user.email.split('@')[0] : '';
+  return profileName || metadataName || emailName || 'Atleta';
+}
+
+function updateHeaderProfileName() {
+  const headerName = document.getElementById('topUserEmail');
+  if (headerName) headerName.textContent = getProfileDisplayName();
+}
+
+const FORJA_DAILY_MOTIVATIONS = [
+  'A disciplina de hoje constrói a força de amanhã.',
+  'Não espere pela motivação. Honre o compromisso que você assumiu.',
+  'Cada treino concluído é mais um passo na sua evolução.',
+  'A constância transforma esforço em resultado.',
+  'Seu ritmo é seu. O importante é continuar avançando.',
+  'Resultados sólidos nascem de hábitos consistentes.',
+  'Treine com propósito. Evolua com inteligência.',
+  'A sua próxima conquista começa com a decisão de hoje.',
+  'Não precisa ser perfeito. Precisa ser constante.',
+  'A força que você procura cresce a cada repetição.',
+  'Faça por você. Faça pelo que ainda quer conquistar.',
+  'O progresso acontece quando você não abandona o processo.',
+  'Um treino de cada vez. Uma evolução de cada vez.',
+  'A diferença está em continuar, mesmo nos dias difíceis.',
+  'Seu esforço de hoje merece o seu melhor.',
+  'Construa uma rotina da qual você tenha orgulho.',
+  'Respeite seu processo e não interrompa sua evolução.',
+  'A consistência é o caminho entre objetivo e conquista.',
+  'Mais foco no processo. Mais confiança nos resultados.',
+  'Cada sessão é uma oportunidade de ficar mais forte.',
+  'Seja paciente com o processo e firme com seus objetivos.',
+  'Disciplina é continuar cuidando de você.',
+  'Transforme intenção em ação. Comece pelo próximo treino.',
+  'Você está construindo algo maior a cada semana.',
+  'O resultado é consequência de escolhas repetidas.',
+  'Mantenha o foco. Seu progresso está em construção.',
+  'A melhor hora para continuar é agora.',
+  'Treine com presença. Cada repetição tem seu valor.',
+  'Não deixe um dia difícil apagar sua trajetória.',
+  'A vitória de hoje pode ser simplesmente não desistir.',
+  'Compromisso diário. Evolução contínua.',
+  'Seu objetivo merece constância, não pressa.',
+  'O próximo nível começa com uma atitude hoje.',
+  'Cuide do processo e deixe o progresso aparecer.',
+  'A sua jornada fica mais forte a cada escolha consciente.',
+  'Não subestime o poder de voltar e continuar.',
+  'Treinar é renovar o compromisso com você mesmo.',
+  'A consistência de hoje será a sua confiança amanhã.',
+  'Faça o possível hoje. Amanhã você continua evoluindo.',
+  'Seu progresso merece paciência, foco e dedicação.',
+  'A meta é evoluir, não provar nada a ninguém.',
+  'Continue. O trabalho que você faz por você importa.',
+  'A intensidade do seu treino começa na decisão de não desistir.',
+  'Não treine no automático. Esteja presente em cada repetição.',
+  'Respeite o processo. A evolução não acontece de um dia para o outro.',
+  'Disciplina é manter o compromisso mesmo quando a motivação não aparece.',
+  'Desligue as distrações. Ligue o foco nos seus objetivos.',
+  'O foco transforma esforço em resultado.',
+  'Não divida sua atenção com aquilo que não contribui para sua evolução.',
+  'Não pare porque está difícil. Continue porque vale a pena.',
+  'Grandes resultados são construídos nos dias em que você pensa em desistir.',
+  'A transformação acontece quando desistir deixa de ser uma opção.',
+  'Seu limite de hoje pode ser o ponto de partida de amanhã.',
+  'Acredite no processo, mantenha a disciplina e deixe os resultados falarem.',
+  'Não espere pela vontade. Construa o hábito.',
+  'Você é capaz de muito mais do que imagina. Continue!',
+  'Não importa quantas vezes precise recomeçar. O importante é continuar.',
+  'O seu futuro agradece cada esforço que você faz hoje.',
+  'A evolução exige paciência, mas recompensa a persistência.',
+  'Transforme seus objetivos em compromissos, não em promessas.'
+];
+
+function getDailyMotivationPhrase(userId) {
+  const today = new Date();
+  const dateKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const storageKey = `forja_daily_motivation_${userId || 'guest'}`;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch (_) {}
+  if (saved?.date === dateKey && saved?.phrase) return saved.phrase;
+
+  let remaining = Array.isArray(saved?.remaining) ? saved.remaining.filter(p => FORJA_DAILY_MOTIVATIONS.includes(p)) : [];
+  let lastPhrase = saved?.phrase || saved?.lastPhrase || '';
+  if (!remaining.length) {
+    remaining = [...FORJA_DAILY_MOTIVATIONS];
+    for (let i = remaining.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
+    }
+    if (remaining.length > 1 && remaining[remaining.length - 1] === lastPhrase) {
+      [remaining[0], remaining[remaining.length - 1]] = [remaining[remaining.length - 1], remaining[0]];
+    }
+  }
+  const phrase = remaining.pop();
+  try {
+    localStorage.setItem(storageKey, JSON.stringify({ date: dateKey, phrase, lastPhrase: phrase, remaining }));
+  } catch (err) {
+    console.warn('Não foi possível salvar a frase diária do FORJA:', err);
+  }
+  return phrase;
+}
+
 async function onAuthSuccess() {
   document.getElementById("authGate").classList.add("hidden");
-  document.getElementById("topUserEmail").textContent = state.user.email.split('@')[0];
   document.getElementById("profileUserEmail").textContent = state.user.email;
   
   await fetchUserProfile();
+  updateHeaderProfileName();
   await fetchUserData();
   await fetchEvaluations();
-  
+
+  const recoveredWorkout = restoreActiveWorkout();
   renderAll();
-  switchTab('home');
+  if (recoveredWorkout) {
+    renderActiveWorkout();
+    switchTab('workout');
+    FORJA.notify('Treino em andamento recuperado. Você pode continuar de onde parou.');
+  } else {
+    switchTab('home');
+  }
 }
 
 async function handleLogout() {
@@ -813,20 +945,16 @@ function renderProfileStats() {
   const progressBar = document.getElementById("weekProgressBar");
   const weeklyPercentageText = document.getElementById("weeklyPercentageText");
   const greetingTitle = document.getElementById("homeGreetingTitle");
+  const dailyPhrase = document.getElementById("homeDailyPhrase");
   const motivationBanner = document.getElementById("homeMotivationBanner");
   const motivationText = document.getElementById("homeMotivationText");
   const volumeComparisonBadge = document.getElementById("volumeComparisonBadge");
 
   if (greetingTitle && state.user) {
-    let displayName = "ATLETA";
-    if (state.userProfile && state.userProfile.full_name) {
-      displayName = state.userProfile.full_name;
-    } else if (state.user.user_metadata?.full_name) {
-      displayName = state.user.user_metadata.full_name;
-    } else if (state.user.email) {
-      displayName = state.user.email.split('@')[0];
-    }
-    greetingTitle.textContent = `BEM-VINDO DE VOLTA, ${displayName.toUpperCase()}! 💪`;
+    greetingTitle.textContent = `Bem-vindo de volta, ${getProfileDisplayName()}! 💪`;
+  }
+  if (dailyPhrase) {
+    dailyPhrase.textContent = getDailyMotivationPhrase(state.user?.id);
   }
 
   if (countEl) countEl.textContent = state.workouts.length;
@@ -1268,6 +1396,7 @@ function selectExerciseFromLibrary(exerciseId) {
             { weight: getLastUsedWeight(ex.name) || 20, reps: 10, completed: false }
           ]
     });
+    persistActiveWorkout();
     renderActiveWorkout();
     closeExerciseLibraryModal();
   } else {
@@ -1637,49 +1766,114 @@ async function saveUserGoal() {
 }
 
 /* -------------------------------------------------------------
+   RECUPERAÇÃO AUTOMÁTICA DO TREINO EM ANDAMENTO
+-------------------------------------------------------------- */
+function activeWorkoutStorageKey() {
+  return state.user?.id ? `forja_active_workout_${state.user.id}` : null;
+}
+
+function persistActiveWorkout() {
+  const key = activeWorkoutStorageKey();
+  if (!key) return;
+  try {
+    if (!state.activeWorkout?.exercises?.length) {
+      localStorage.removeItem(key);
+      return;
+    }
+    const nameInput = document.getElementById('activeWorkoutName');
+    const dateInput = document.getElementById('activeWorkoutDate');
+    const snapshot = {
+      activeWorkout: JSON.parse(JSON.stringify(state.activeWorkout)),
+      name: nameInput?.value || state.activeWorkout.name || 'Treino Personalizado',
+      date: dateInput?.value || getLocalWorkoutDate(),
+      savedAt: Date.now()
+    };
+    localStorage.setItem(key, JSON.stringify(snapshot));
+  } catch (error) {
+    console.warn('Não foi possível preservar o treino temporário:', error);
+  }
+}
+
+function restoreActiveWorkout() {
+  const key = activeWorkoutStorageKey();
+  if (!key) return false;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return false;
+    const snapshot = JSON.parse(raw);
+    if (!snapshot?.activeWorkout?.exercises?.length) {
+      localStorage.removeItem(key);
+      return false;
+    }
+    state.activeWorkout = snapshot.activeWorkout;
+    const nameInput = document.getElementById('activeWorkoutName');
+    const dateInput = document.getElementById('activeWorkoutDate');
+    if (nameInput) nameInput.value = snapshot.name || state.activeWorkout.name || 'Treino Personalizado';
+    if (dateInput) dateInput.value = snapshot.date || getLocalWorkoutDate();
+    return true;
+  } catch (error) {
+    console.warn('Não foi possível recuperar o treino temporário:', error);
+    return false;
+  }
+}
+
+/* -------------------------------------------------------------
    CRONÔMETRO DE DESCANSO AUTOMÁTICO
 -------------------------------------------------------------- */
-function startAutoRest(seconds = 60) {
+function refreshRestTimerFromClock() {
+  if (!state.restTimer.endAt) return;
   const widget = document.getElementById("restTimerWidget");
   const secondsDisplay = document.getElementById("restTimerSeconds");
   const circle = document.getElementById("timerProgressCircle");
+  const remaining = Math.max(0, Math.ceil((state.restTimer.endAt - Date.now()) / 1000));
+  state.restTimer.remaining = remaining;
 
+  if (secondsDisplay) secondsDisplay.textContent = remaining + "s";
+  if (circle) {
+    const total = Math.max(1, state.restTimer.total || 1);
+    circle.style.strokeDashoffset = 88 - (88 * remaining) / total;
+  }
+  if (remaining <= 0) {
+    clearInterval(state.restTimer.intervalId);
+    state.restTimer.intervalId = null;
+    state.restTimer.endAt = null;
+    if (secondsDisplay) secondsDisplay.textContent = "0s";
+    playBeep();
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    if (widget) setTimeout(() => widget.classList.add("hidden"), 3000);
+  }
+}
+
+function startAutoRest(seconds = 60) {
+  const widget = document.getElementById("restTimerWidget");
   clearInterval(state.restTimer.intervalId);
-  state.restTimer.total = seconds;
-  state.restTimer.remaining = seconds;
-
+  state.restTimer.total = Math.max(1, Number(seconds) || 60);
+  state.restTimer.endAt = Date.now() + state.restTimer.total * 1000;
+  state.restTimer.remaining = state.restTimer.total;
   if (widget) widget.classList.remove("hidden");
-
-  const updateUI = () => {
-    if (secondsDisplay) secondsDisplay.textContent = state.restTimer.remaining + "s";
-    if (circle) {
-      const offset = 88 - (88 * state.restTimer.remaining) / state.restTimer.total;
-      circle.style.strokeDashoffset = offset;
-    }
-
-    if (state.restTimer.remaining <= 0) {
-      state.restTimer.remaining = 0;
-      if (secondsDisplay) secondsDisplay.textContent = "0s";
-      clearInterval(state.restTimer.intervalId);
-      playBeep();
-      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
-      if (widget) setTimeout(() => widget.classList.add("hidden"), 3000);
-      return;
-    }
-    state.restTimer.remaining--;
-  };
-
-  updateUI();
-  state.restTimer.intervalId = setInterval(updateUI, 1000);
+  refreshRestTimerFromClock();
+  state.restTimer.intervalId = setInterval(refreshRestTimerFromClock, 250);
 }
 
 function addRestTime(seconds) {
-  state.restTimer.remaining += seconds;
-  state.restTimer.total += seconds;
+  const extra = Number(seconds) || 0;
+  if (!state.restTimer.endAt) {
+    state.restTimer.total = Math.max(1, extra);
+    state.restTimer.endAt = Date.now() + extra * 1000;
+    const widget = document.getElementById("restTimerWidget");
+    if (widget) widget.classList.remove("hidden");
+    state.restTimer.intervalId = setInterval(refreshRestTimerFromClock, 250);
+  } else {
+    state.restTimer.endAt += extra * 1000;
+    state.restTimer.total += extra;
+  }
+  refreshRestTimerFromClock();
 }
 
 function cancelRestTimer() {
   clearInterval(state.restTimer.intervalId);
+  state.restTimer.intervalId = null;
+  state.restTimer.endAt = null;
   const widget = document.getElementById("restTimerWidget");
   if (widget) widget.classList.add("hidden");
 }
@@ -1726,6 +1920,7 @@ function loadTemplateIntoWorkout(templateId) {
     };
   });
 
+  persistActiveWorkout();
   renderActiveWorkout();
   switchTab('workout');
 }
@@ -1743,6 +1938,7 @@ function getLastUsedWeight(exerciseName) {
 
 function updateExerciseRest(exIdx, newRestVal) {
   state.activeWorkout.exercises[exIdx].rest = parseInt(newRestVal) || 60;
+  persistActiveWorkout();
 }
 
 function addSetToExercise(exIdx) {
@@ -1761,10 +1957,12 @@ function addSetToExercise(exIdx) {
     ex.sets.push({ weight: defaultWeight, reps: defaultReps, completed: false });
   }
 
+  persistActiveWorkout();
   renderActiveWorkout();
 }
 
 function renderActiveWorkout() {
+  persistActiveWorkout();
   const list = document.getElementById("activeExercisesList");
   if (!list) return;
   list.innerHTML = "";
@@ -1810,13 +2008,13 @@ function renderActiveWorkout() {
                   <button type="button" onclick="toggleSetComplete(${exIdx}, ${setIdx})" class="px-3 py-1 rounded-lg text-xs font-mono font-bold ${set.completed ? 'bg-brand-lime text-black' : 'bg-slate-800 text-slate-400'}">${set.completed ? 'FEITO' : 'CONCLUIR'}</button>
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                  <label class="text-[9px] text-slate-500">MINUTOS<input type="number" min="0" value="${set.timeMin ?? 0}" onchange="updateCardioSet(${exIdx}, ${setIdx}, 'timeMin', this.value)" class="mt-1 w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-white text-center" /></label>
-                  <label class="text-[9px] text-slate-500">SEGUNDOS<input type="number" min="0" max="59" value="${set.timeSec ?? 0}" onchange="updateCardioSet(${exIdx}, ${setIdx}, 'timeSec', this.value)" class="mt-1 w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-white text-center" /></label>
-                  <label class="text-[9px] text-slate-500">DISTÂNCIA (KM)<input type="number" min="0" step="0.01" value="${set.distanceKm ?? 0}" onchange="updateCardioSet(${exIdx}, ${setIdx}, 'distanceKm', this.value)" class="mt-1 w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-white text-center" /></label>
+                  <label class="text-[9px] text-slate-500">MINUTOS<input type="number" min="0" value="${set.timeMin ?? 0}" oninput="updateCardioSet(${exIdx}, ${setIdx}, 'timeMin', this.value)" class="mt-1 w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-white text-center" /></label>
+                  <label class="text-[9px] text-slate-500">SEGUNDOS<input type="number" min="0" max="59" value="${set.timeSec ?? 0}" oninput="updateCardioSet(${exIdx}, ${setIdx}, 'timeSec', this.value)" class="mt-1 w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-white text-center" /></label>
+                  <label class="text-[9px] text-slate-500">DISTÂNCIA (KM)<input type="number" min="0" step="0.01" value="${set.distanceKm ?? 0}" oninput="updateCardioSet(${exIdx}, ${setIdx}, 'distanceKm', this.value)" class="mt-1 w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-white text-center" /></label>
                   <label class="text-[9px] text-slate-500">VEL. MÉDIA<input type="text" value="${speed.toFixed(2)} km/h" readonly data-cardio-speed="${exIdx}-${setIdx}" class="mt-1 w-full bg-slate-900/70 border border-slate-800 rounded px-2 py-2 text-xs text-brand-lime text-center" /></label>
-                  <label class="text-[9px] text-slate-500">CALORIAS (KCAL)<input type="number" min="0" value="${set.calories ?? 0}" onchange="updateCardioSet(${exIdx}, ${setIdx}, 'calories', this.value)" class="mt-1 w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-white text-center" /></label>
-                  <label class="text-[9px] text-slate-500">INTENSIDADE<select onchange="updateCardioSet(${exIdx}, ${setIdx}, 'intensity', this.value)" class="mt-1 w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-white"><option value="leve" ${set.intensity === 'leve' ? 'selected' : ''}>Leve</option><option value="moderada" ${!set.intensity || set.intensity === 'moderada' ? 'selected' : ''}>Moderada</option><option value="alta" ${set.intensity === 'alta' ? 'selected' : ''}>Alta</option><option value="máxima" ${set.intensity === 'máxima' ? 'selected' : ''}>Máxima</option></select></label>
-                  <label class="text-[9px] text-slate-500">RESISTÊNCIA (OPC.)<input type="number" min="0" step="1" value="${set.resistanceLevel ?? ''}" onchange="updateCardioSet(${exIdx}, ${setIdx}, 'resistanceLevel', this.value)" placeholder="Nível" class="mt-1 w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-white text-center" /></label>
+                  <label class="text-[9px] text-slate-500">CALORIAS (KCAL)<input type="number" min="0" value="${set.calories ?? 0}" oninput="updateCardioSet(${exIdx}, ${setIdx}, 'calories', this.value)" class="mt-1 w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-white text-center" /></label>
+                  <label class="text-[9px] text-slate-500">INTENSIDADE<select oninput="updateCardioSet(${exIdx}, ${setIdx}, 'intensity', this.value)" class="mt-1 w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-white"><option value="leve" ${set.intensity === 'leve' ? 'selected' : ''}>Leve</option><option value="moderada" ${!set.intensity || set.intensity === 'moderada' ? 'selected' : ''}>Moderada</option><option value="alta" ${set.intensity === 'alta' ? 'selected' : ''}>Alta</option><option value="máxima" ${set.intensity === 'máxima' ? 'selected' : ''}>Máxima</option></select></label>
+                  <label class="text-[9px] text-slate-500">RESISTÊNCIA (OPC.)<input type="number" min="0" step="1" value="${set.resistanceLevel ?? ''}" oninput="updateCardioSet(${exIdx}, ${setIdx}, 'resistanceLevel', this.value)" placeholder="Nível" class="mt-1 w-full bg-slate-900 border border-slate-800 rounded px-2 py-2 text-xs text-white text-center" /></label>
                 </div>
               </div>
             `;
@@ -1827,11 +2025,11 @@ function renderActiveWorkout() {
                 <span class="text-[10px] font-mono text-slate-500 w-6">#${setIdx + 1}</span>
                 <div class="flex-1 grid grid-cols-2 gap-2">
                   <div class="relative">
-                    <input type="number" value="${set.weight}" onchange="updateWeightRepsSet(${exIdx}, ${setIdx}, 'weight', this.value)" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-white text-center font-mono" />
+                    <input type="number" value="${set.weight}" oninput="updateWeightRepsSet(${exIdx}, ${setIdx}, 'weight', this.value)" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-white text-center font-mono" />
                     <span class="absolute right-2 top-1.5 text-[9px] text-slate-500">kg</span>
                   </div>
                   <div class="relative">
-                    <input type="number" value="${set.reps}" onchange="updateWeightRepsSet(${exIdx}, ${setIdx}, 'reps', this.value)" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-white text-center font-mono" />
+                    <input type="number" value="${set.reps}" oninput="updateWeightRepsSet(${exIdx}, ${setIdx}, 'reps', this.value)" class="w-full bg-slate-900 border border-slate-800 rounded px-2 py-1 text-xs text-white text-center font-mono" />
                     <span class="absolute right-2 top-1.5 text-[9px] text-slate-500">reps</span>
                   </div>
                 </div>
@@ -1868,11 +2066,13 @@ function inspectExerciseByName(name) {
 
 function removeActiveExercise(exIdx) {
   state.activeWorkout.exercises.splice(exIdx, 1);
+  persistActiveWorkout();
   renderActiveWorkout();
 }
 
 function updateWeightRepsSet(exIdx, setIdx, field, val) {
   state.activeWorkout.exercises[exIdx].sets[setIdx][field] = parseFloat(val) || 0;
+  persistActiveWorkout();
 }
 
 function updateCardioSet(exIdx, setIdx, field, val) {
@@ -1883,6 +2083,7 @@ function updateCardioSet(exIdx, setIdx, field, val) {
   set.avgSpeedKmh = calculateCardioSpeed(set);
   const speedDisplay = document.querySelector(`[data-cardio-speed="${exIdx}-${setIdx}"]`);
   if (speedDisplay) speedDisplay.value = `${set.avgSpeedKmh.toFixed(2)} km/h`;
+  persistActiveWorkout();
 }
 
 function toggleSetComplete(exIdx, setIdx) {
@@ -1893,7 +2094,7 @@ function toggleSetComplete(exIdx, setIdx) {
     const restTime = state.activeWorkout.exercises[exIdx].rest || 60;
     startAutoRest(restTime);
   }
-  
+  persistActiveWorkout();
   renderActiveWorkout();
 }
 
@@ -1961,6 +2162,9 @@ async function saveFinishedActiveWorkout(workoutName) {
     if (error) { FORJA.notify('Erro ao salvar treino no banco: ' + error.message); return; }
     state.workouts.push(data || workoutPayload);
   } else state.workouts.push(workoutPayload);
+  const draftKey = activeWorkoutStorageKey();
+  if (draftKey) localStorage.removeItem(draftKey);
+  cancelRestTimer();
   addXP(150, 'Treino Concluído');
   FORJA.notify(`🔥 ${workoutPayload.name} salvo com sucesso!\nVolume total: ${totalVolume} kg\n+150 XP acumulados!`);
   state.activeWorkout = { name: 'Treino Personalizado', exercises: [] };
