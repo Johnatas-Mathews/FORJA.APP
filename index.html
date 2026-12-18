@@ -113,7 +113,7 @@
       <span id="userRoleBadge" class="text-[10px] font-mono font-bold text-brand-lime bg-brand-lime/10 px-2 py-0.5 rounded border border-brand-lime/30">
         🏋️ ALUNO
       </span>
-      <span id="topUserEmail" class="text-xs font-mono text-slate-300">atleta</span>
+      <span id="topUserEmail" class="text-xs font-mono text-slate-300 max-w-[112px] truncate">atleta</span>
     </div>
   </header>
 
@@ -134,14 +134,14 @@
             <span class="inline-block w-2 h-2 rounded-full bg-brand-lime animate-pulse"></span>
             <span class="text-[10px] font-mono uppercase tracking-widest text-slate-400">Sessão Ativa</span>
           </div>
-          <h2 id="homeGreetingTitle" class="text-base font-display font-black tracking-wide text-white uppercase">
-            BEM-VINDO DE VOLTA, ATLETA! 💪
+          <h2 id="homeGreetingTitle" class="text-base font-display font-semibold tracking-normal text-white">
+            Bem-vindo de volta, atleta! 💪
           </h2>
-          <p class="text-xs font-mono text-slate-400">Hoje é dia de evoluir e quebrar recordes.</p>
+          <p id="homeDailyPhrase" class="text-xs font-mono text-slate-300 leading-relaxed">Hoje é dia de evoluir e quebrar recordes.</p>
         </div>
 
         <!-- Card de Consistência (Estilo Tático / Alerta de Alta Performance) -->
-        <div id="homeMotivationBanner" class="hidden relative bg-slate-900/90 rounded-xl p-3.5 border border-slate-800/80 border-l-4 border-l-brand-lime flex items-center gap-3 shadow-inner">
+        <div id="homeMotivationBanner" class="hidden relative bg-slate-900/90 rounded-xl p-3.5 border border-slate-800/80 flex items-center gap-3">
           <div class="w-9 h-9 rounded-lg bg-brand-lime/10 border border-brand-lime/20 flex items-center justify-center text-brand-lime flex-shrink-0">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
@@ -1041,7 +1041,7 @@
   <!-- Scripts com quebra de cache -->
   <script src="js/exercises-data.js?v=9"></script>
   <script src="js/gamification.js?v=6"></script>
-  <script src="js/app.js?v=17"></script>
+  <script src="js/app.js?v=18"></script>
   <script src="js/forja-generator.js?v=1"></script>
 </body>
 </html>
