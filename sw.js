@@ -8,7 +8,6 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    // Remove caches antigos criados por versões anteriores do FORJA.
     const keys = await caches.keys();
     await Promise.all(
       keys
