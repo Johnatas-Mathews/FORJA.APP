@@ -1,17 +1,12 @@
 {
-  "id": "./",
   "name": "FORJA - High Performance Training",
   "short_name": "FORJA",
   "description": "Treinamento, evolução e performance.",
   "lang": "pt-BR",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "display_override": [
-    "standalone",
-    "minimal-ui"
-  ],
-  "orientation": "any",
+  "orientation": "portrait",
   "background_color": "#0a0d14",
   "theme_color": "#0a0d14",
   "icons": [
@@ -25,7 +20,13 @@
       "src": "assets/icons/LOGO-FORJA-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/LOGO-FORJA-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
