@@ -8,6 +8,9 @@
   <!-- Favicon e Ícones PWA para Telemóvel -->
   <link rel="icon" type="image/svg+xml" href="assets/icons/LOGO-FORJA.svg" />
   <link rel="apple-touch-icon" href="assets/icons/LOGO-FORJA-appleea.png?v=14" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="FORJA" />
 
   <!-- CONFIGURAÇÕES PARA IPHONE -->
 <meta name="theme-color" content="#0a0d14">
@@ -1062,5 +1065,17 @@
   <script src="js/gamification.js?v=6"></script>
   <script src="js/app.js?v=19"></script>
   <script src="js/forja-generator.js?v=1"></script>
+
+  <!-- PWA: suporte à instalação e abertura standalone no Android/Chrome -->
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((error) => {
+          console.warn('FORJA: não foi possível registrar o service worker.', error);
+        });
+      });
+    }
+  </script>
+
 </body>
 </html>
