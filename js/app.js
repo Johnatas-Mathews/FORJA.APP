@@ -116,7 +116,7 @@ const DEFAULT_FALLBACK_IMG = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='htt
     const type = classify(text, options.type);
     const titles = { success:'FORJADO COM SUCESSO', info:'CENTRAL FORJA', warning:'ATENÇÃO, FORJADOR', error:'FALHA NA OPERAÇÃO' };
     const icons = { success:'✓', info:'i', warning:'!', error:'×' };
-    const contextualTitle = /ficha/i.test(text) ? 'FICHA FORJADA' : /avaliação/i.test(text) ? 'AVALIAÇÃO REGISTRADA' : /treino/i.test(text) ? 'TREINO FORJADO' : /perfil|nome/i.test(text) ? 'PERFIL ATUALIZADO' : /meta/i.test(text) ? 'META ATUALIZADA' : titles[type];
+    const contextualTitle = /exclu[ií]d|apag|removid/i.test(text) ? 'REGISTRO EXCLUÍDO' : /ficha/i.test(text) ? 'FICHA FORJADA' : /avaliação/i.test(text) ? 'AVALIAÇÃO REGISTRADA' : /treino/i.test(text) ? 'TREINO FORJADO' : /perfil|nome/i.test(text) ? 'PERFIL ATUALIZADO' : /meta/i.test(text) ? 'META ATUALIZADA' : titles[type];
     const region = ensureRegion();
     const toast = document.createElement('section');
     toast.className = `forja-toast ${type}`;
@@ -849,7 +849,10 @@ function renderWorkoutsHistory() {
           </div>
         </summary>
         <div class="mt-3 pt-3 border-t border-slate-800 space-y-2">${exerciseDetails}</div>
-        <div class="mt-3 flex justify-end"><button type="button" onclick='openWorkoutEditor("${String(wk.id || "").replace(/[^a-zA-Z0-9-]/g, "")}")' class="rounded-lg border border-brand-lime/40 bg-brand-lime/10 px-3 py-2 text-[10px] font-bold tracking-wider text-brand-lime hover:bg-brand-lime hover:text-black">EDITAR REGISTRO</button></div>
+        <div class="mt-3 flex flex-wrap justify-end gap-2">
+          <button type="button" onclick='deleteWorkoutRecord("${String(wk.id || "").replace(/[^a-zA-Z0-9-]/g, "")}")' class="rounded-lg border border-red-900/60 bg-red-950/20 px-3 py-2 text-[10px] font-bold tracking-wider text-red-400 hover:bg-red-900/40">EXCLUIR TREINO</button>
+          <button type="button" onclick='openWorkoutEditor("${String(wk.id || "").replace(/[^a-zA-Z0-9-]/g, "")}")' class="rounded-lg border border-brand-lime/40 bg-brand-lime/10 px-3 py-2 text-[10px] font-bold tracking-wider text-brand-lime hover:bg-brand-lime hover:text-black">EDITAR REGISTRO</button>
+        </div>
       `;
       container.appendChild(div);
     });
@@ -2171,7 +2174,361 @@ async function saveFinishedActiveWorkout(workoutName) {
   const nameInput = document.getElementById('activeWorkoutName'); if (nameInput) nameInput.value = 'Treino Personalizado';
   const workoutDateInput = document.getElementById('activeWorkoutDate'); if (workoutDateInput) workoutDateInput.value = getLocalWorkoutDate();
   renderAll(); switchTab('home');
+  // Oferece o compartilhamento somente depois que o treino foi salvo com sucesso.
+  setTimeout(() => openForjaWorkoutShare(workoutPayload), 250);
 }
+
+/* -------------------------------------------------------------
+   CARTÃO DE CONQUISTA FORJA — compartilhamento de treino
+   A imagem é processada localmente; nenhuma foto é enviada ao servidor.
+-------------------------------------------------------------- */
+let forjaShareWorkout = null;
+let forjaSharePhoto = null;
+let forjaSharePhotoUrl = null;
+let forjaShareCanvas = null;
+let forjaSharePhotoZoom = 1;
+let forjaSharePhotoFilter = 55;
+let forjaSharePhotoOffsetX = 0;
+let forjaSharePhotoOffsetY = 0;
+let forjaSharePhotoDrag = null;
+
+function getForjaWorkoutShareStats(workout) {
+  const exercises = Array.isArray(workout?.exercises) ? workout.exercises : [];
+  let completedSets = 0;
+  let completedExercises = 0;
+  let volume = 0;
+  exercises.forEach(ex => {
+    let exerciseHasCompletedSet = false;
+    (Array.isArray(ex.sets) ? ex.sets : []).forEach(set => {
+      if (!set.completed) return;
+      completedSets++;
+      exerciseHasCompletedSet = true;
+      const weight = Number(set.weight) || 0;
+      const reps = Number(set.reps) || 0;
+      if (weight > 0 && reps > 0) volume += weight * reps;
+    });
+    if (exerciseHasCompletedSet) completedExercises++;
+  });
+  return { completedExercises, completedSets, volume };
+}
+
+function openForjaWorkoutShare(workout) {
+  document.getElementById('forjaWorkoutShareModal')?.remove();
+  forjaShareWorkout = JSON.parse(JSON.stringify(workout || {}));
+  forjaSharePhoto = null;
+  if (forjaSharePhotoUrl) URL.revokeObjectURL(forjaSharePhotoUrl);
+  forjaSharePhotoUrl = null;
+  const modal = document.createElement('div');
+  modal.id = 'forjaWorkoutShareModal';
+  modal.className = 'fixed inset-0 z-[10050] overflow-y-auto bg-black/85 p-3 backdrop-blur-sm';
+  modal.innerHTML = `
+    <section class="mx-auto my-3 w-full max-w-lg overflow-hidden rounded-2xl border border-slate-700 bg-[#101419] shadow-2xl">
+      <header class="flex items-center justify-between border-b border-white/10 px-4 py-3">
+        <div><p class="text-[9px] font-mono tracking-[.22em] text-brand-lime">FORJA · CONQUISTA</p><h2 class="mt-1 text-lg font-bold text-white">Seu treino foi concluído</h2></div>
+        <button type="button" id="forjaShareClose" class="h-9 w-9 rounded-full border border-slate-700 text-xl text-slate-400" aria-label="Fechar">×</button>
+      </header>
+      <div class="space-y-3 p-4">
+        <p class="text-xs leading-relaxed text-slate-400">Quer transformar esse resultado em um cartão para compartilhar?</p>
+        <div class="grid grid-cols-2 gap-2" role="group" aria-label="Escolha o tipo de cartão">
+          <button type="button" id="forjaShareWithPhoto" aria-pressed="false" class="min-h-[58px] rounded-xl border border-slate-700 bg-slate-900 px-3 py-3 text-[10px] font-bold tracking-wider text-slate-300 transition-all duration-200 hover:border-brand-lime/70 hover:text-white focus:outline-none focus:ring-2 focus:ring-brand-lime/60">
+            <span class="block text-base leading-none">＋</span><span class="mt-1 block">COM MINHA FOTO</span>
+          </button>
+          <button type="button" id="forjaShareWithoutPhoto" aria-pressed="true" class="min-h-[58px] rounded-xl border border-brand-lime bg-brand-lime/10 px-3 py-3 text-[10px] font-bold tracking-wider text-brand-lime transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-lime/60">
+            <span class="block text-base leading-none">◈</span><span class="mt-1 block">SEM FOTO</span>
+          </button>
+        </div>
+        <p id="forjaShareModeHint" class="text-center text-[10px] text-slate-500">Cartão sem fotografia selecionado.</p>
+        <input id="forjaSharePhotoInput" type="file" accept="image/*" capture="user" class="hidden">
+        <p id="forjaSharePhotoHint" class="hidden text-[10px] leading-relaxed text-slate-400">Arraste a foto na prévia para posicioná-la. Use o controle para aproximar ou afastar.</p>
+        <div class="mx-auto w-full max-w-[270px] overflow-hidden rounded-xl border border-slate-700 bg-black">
+          <canvas id="forjaWorkoutShareCanvas" width="1080" height="1920" class="block h-auto w-full touch-none" style="touch-action:none;cursor:grab"></canvas>
+        </div>
+        <div id="forjaSharePhotoControls" class="hidden space-y-1 rounded-lg border border-slate-800 bg-slate-900/60 p-3">
+          <div class="flex items-center justify-between"><label for="forjaSharePhotoZoom" class="text-[10px] font-bold tracking-wider text-slate-300">ZOOM DA FOTO</label><span id="forjaSharePhotoZoomValue" class="text-[10px] font-mono text-brand-lime">100%</span></div>
+          <input id="forjaSharePhotoZoom" type="range" min="100" max="250" step="1" value="100" class="w-full accent-lime-400">
+          <div class="flex justify-between text-[9px] text-slate-600"><span>AFASTAR</span><span>APROXIMAR</span></div>
+          <div class="mt-3 flex items-center justify-between"><label for="forjaSharePhotoFilter" class="text-[10px] font-bold tracking-wider text-slate-300">FILTRO FORJA</label><span id="forjaSharePhotoFilterValue" class="text-[10px] font-mono text-brand-lime">55%</span></div>
+          <input id="forjaSharePhotoFilter" type="range" min="0" max="100" step="1" value="55" class="w-full accent-lime-400">
+          <div class="flex justify-between text-[9px] text-slate-600"><span>NATURAL</span><span>GRAFITE</span></div>
+          <button type="button" id="forjaSharePhotoReset" class="mt-2 text-[10px] font-bold text-brand-lime">REPOSICIONAR FOTO</button>
+        </div>
+        <p class="text-center text-[10px] text-slate-500">Prévia vertical · Stories 9:16</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="forjaShareCancel" class="rounded-xl border border-slate-700 py-3 text-[10px] font-bold text-slate-300">FECHAR</button>
+          <button type="button" id="forjaShareDownload" class="rounded-xl bg-brand-lime py-3 text-[10px] font-black text-black">SALVAR CARTÃO</button>
+        </div>
+        <button type="button" id="forjaShareNative" class="w-full rounded-xl border border-brand-lime/30 py-3 text-[10px] font-bold text-brand-lime">COMPARTILHAR</button>
+        <p class="text-center text-[9px] leading-relaxed text-slate-600">Sua fotografia é processada no próprio aparelho e não é enviada ao FORJA.</p>
+      </div>
+    </section>`;
+  document.body.appendChild(modal);
+  const withPhotoButton = modal.querySelector('#forjaShareWithPhoto');
+  const withoutPhotoButton = modal.querySelector('#forjaShareWithoutPhoto');
+  const modeHint = modal.querySelector('#forjaShareModeHint');
+  const setShareMode = (hasPhoto) => {
+    withPhotoButton.setAttribute('aria-pressed', String(hasPhoto));
+    withoutPhotoButton.setAttribute('aria-pressed', String(!hasPhoto));
+    withPhotoButton.className = `min-h-[58px] rounded-xl border px-3 py-3 text-[10px] font-bold tracking-wider transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-lime/60 ${hasPhoto ? 'border-brand-lime bg-brand-lime/10 text-brand-lime shadow-[0_0_18px_rgba(163,230,53,.10)]' : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-brand-lime/70 hover:text-white'}`;
+    withoutPhotoButton.className = `min-h-[58px] rounded-xl border px-3 py-3 text-[10px] font-bold tracking-wider transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-lime/60 ${!hasPhoto ? 'border-brand-lime bg-brand-lime/10 text-brand-lime shadow-[0_0_18px_rgba(163,230,53,.10)]' : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-brand-lime/70 hover:text-white'}`;
+    modeHint.textContent = hasPhoto ? 'Foto selecionada. Ajuste o enquadramento e o filtro abaixo.' : 'Cartão sem fotografia selecionado.';
+  };
+  forjaShareCanvas = modal.querySelector('#forjaWorkoutShareCanvas');
+  drawForjaWorkoutShareCard();
+  const photoCanvas = modal.querySelector('#forjaWorkoutShareCanvas');
+  const zoomInput = modal.querySelector('#forjaSharePhotoZoom');
+  const zoomValue = modal.querySelector('#forjaSharePhotoZoomValue');
+  const filterInput = modal.querySelector('#forjaSharePhotoFilter');
+  const filterValue = modal.querySelector('#forjaSharePhotoFilterValue');
+  const resetPhotoPosition = () => {
+    forjaSharePhotoZoom = 1; forjaSharePhotoOffsetX = 0; forjaSharePhotoOffsetY = 0;
+    zoomInput.value = '100'; zoomValue.textContent = '100%';
+    drawForjaWorkoutShareCard();
+  };
+  photoCanvas.addEventListener('pointerdown', event => {
+    if (!forjaSharePhoto) return;
+    photoCanvas.setPointerCapture(event.pointerId);
+    forjaSharePhotoDrag = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, offsetX: forjaSharePhotoOffsetX, offsetY: forjaSharePhotoOffsetY };
+    photoCanvas.style.cursor = 'grabbing';
+  });
+  photoCanvas.addEventListener('pointermove', event => {
+    if (!forjaSharePhotoDrag || forjaSharePhotoDrag.pointerId !== event.pointerId) return;
+    const rect = photoCanvas.getBoundingClientRect();
+    const factor = 540 / rect.width;
+    forjaSharePhotoOffsetX = forjaSharePhotoDrag.offsetX + (event.clientX - forjaSharePhotoDrag.x) * factor;
+    forjaSharePhotoOffsetY = forjaSharePhotoDrag.offsetY + (event.clientY - forjaSharePhotoDrag.y) * factor;
+    drawForjaWorkoutShareCard();
+  });
+  const endPhotoDrag = () => { forjaSharePhotoDrag = null; photoCanvas.style.cursor = 'grab'; };
+  photoCanvas.addEventListener('pointerup', endPhotoDrag);
+  photoCanvas.addEventListener('pointercancel', endPhotoDrag);
+  zoomInput.oninput = () => {
+    forjaSharePhotoZoom = Number(zoomInput.value) / 100;
+    zoomValue.textContent = `${zoomInput.value}%`;
+    drawForjaWorkoutShareCard();
+  };
+  filterInput.oninput = () => {
+    forjaSharePhotoFilter = Number(filterInput.value);
+    filterValue.textContent = `${filterInput.value}%`;
+    drawForjaWorkoutShareCard();
+  };
+  modal.querySelector('#forjaSharePhotoReset').onclick = resetPhotoPosition;
+  const close = () => { modal.remove(); if (forjaSharePhotoUrl) URL.revokeObjectURL(forjaSharePhotoUrl); forjaSharePhotoUrl = null; forjaSharePhoto = null; forjaShareWorkout = null; };
+  modal.querySelector('#forjaShareClose').onclick = close;
+  modal.querySelector('#forjaShareCancel').onclick = close;
+  modal.querySelector('#forjaShareWithoutPhoto').onclick = () => { setShareMode(false); forjaSharePhoto = null; if (forjaSharePhotoUrl) URL.revokeObjectURL(forjaSharePhotoUrl); forjaSharePhotoUrl = null; forjaSharePhotoZoom = 1; forjaSharePhotoOffsetX = 0; forjaSharePhotoOffsetY = 0; forjaSharePhotoFilter = 55; filterInput.value = '55'; filterValue.textContent = '55%'; modal.querySelector('#forjaSharePhotoHint').classList.add('hidden'); modal.querySelector('#forjaSharePhotoControls').classList.add('hidden'); drawForjaWorkoutShareCard(); };
+  modal.querySelector('#forjaShareWithPhoto').onclick = () => { setShareMode(true); modal.querySelector('#forjaSharePhotoInput').click(); };
+  modal.querySelector('#forjaSharePhotoInput').onchange = async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { FORJA.notify('Selecione uma imagem válida.', {type:'warning'}); return; }
+    if (file.size > 15 * 1024 * 1024) { FORJA.notify('Escolha uma foto de até 15 MB.', {type:'warning'}); return; }
+    try {
+      const image = new Image();
+      const objectUrl = URL.createObjectURL(file);
+      image.onload = () => {
+        if (forjaSharePhotoUrl) URL.revokeObjectURL(forjaSharePhotoUrl);
+        forjaSharePhotoUrl = objectUrl;
+        forjaSharePhoto = image;
+        forjaSharePhotoZoom = 1; forjaSharePhotoOffsetX = 0; forjaSharePhotoOffsetY = 0; forjaSharePhotoFilter = 55;
+        zoomInput.value = '100'; zoomValue.textContent = '100%'; filterInput.value = '55'; filterValue.textContent = '55%';
+        setShareMode(true);
+        modal.querySelector('#forjaSharePhotoHint').classList.remove('hidden');
+        modal.querySelector('#forjaSharePhotoControls').classList.remove('hidden');
+        drawForjaWorkoutShareCard();
+      };
+      image.onerror = () => { URL.revokeObjectURL(objectUrl); FORJA.notify('Não foi possível abrir essa fotografia.', {type:'error'}); };
+      image.src = objectUrl;
+    } catch (err) { FORJA.notify('Não foi possível carregar a fotografia.', {type:'error'}); }
+  };
+  modal.querySelector('#forjaShareDownload').onclick = downloadForjaWorkoutShare;
+  modal.querySelector('#forjaShareNative').onclick = shareForjaWorkoutCard;
+}
+
+let forjaShareLogoImage = null;
+let forjaShareLogoPromise = null;
+
+// Carrega a logo em modo CORS antes de desenhá-la no Canvas.
+// Isso mantém o Canvas exportável (toBlob) mesmo em hospedagens com políticas de origem.
+function loadForjaShareLogo() {
+  if (forjaShareLogoImage?.complete && forjaShareLogoImage.naturalWidth) return Promise.resolve(forjaShareLogoImage);
+  if (forjaShareLogoPromise) return forjaShareLogoPromise;
+  forjaShareLogoPromise = new Promise(resolve => {
+    const candidates = ['assets/icons/LOGO-FORJA-512.png', 'assets/icons/LOGO-FORJA.svg'];
+    const tryLoad = index => {
+      if (index >= candidates.length) { forjaShareLogoImage = null; resolve(null); return; }
+      const logo = new Image();
+      logo.onload = () => { forjaShareLogoImage = logo; resolve(logo); };
+      logo.onerror = () => tryLoad(index + 1);
+      // Caminho relativo à página do app, mantendo compatibilidade com GitHub Pages.
+      logo.src = new URL(candidates[index], document.baseURI).href;
+    };
+    tryLoad(0);
+  }).finally(() => { forjaShareLogoPromise = null; });
+  return forjaShareLogoPromise;
+}
+
+function drawForjaWorkoutShareCard() {
+  const canvas = forjaShareCanvas || document.getElementById('forjaWorkoutShareCanvas');
+  if (!canvas || !forjaShareWorkout) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width = 1080; canvas.height = 1920;
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  const W = 540, H = 960, lime = '#a3e635';
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#07090b'; ctx.fillRect(0, 0, W, H);
+
+  if (forjaSharePhoto) {
+    const image = forjaSharePhoto;
+    const scale = Math.max(W / image.naturalWidth, H / image.naturalHeight) * forjaSharePhotoZoom;
+    const drawW = image.naturalWidth * scale, drawH = image.naturalHeight * scale;
+    const maxOffsetX = Math.max(0, (drawW - W) / 2), maxOffsetY = Math.max(0, (drawH - H) / 2);
+    forjaSharePhotoOffsetX = Math.max(-maxOffsetX, Math.min(maxOffsetX, forjaSharePhotoOffsetX));
+    forjaSharePhotoOffsetY = Math.max(-maxOffsetY, Math.min(maxOffsetY, forjaSharePhotoOffsetY));
+    const drawX = (W - drawW) / 2 + forjaSharePhotoOffsetX;
+    const drawY = (H - drawH) / 2 + forjaSharePhotoOffsetY;
+    const intensity = forjaSharePhotoFilter / 100;
+    // Intensidade máxima mais profunda, sem remover totalmente as cores da foto.
+    const saturation = 1 - (intensity * .42);
+    const brightness = 1 - (intensity * .34);
+    const contrast = 1 + (intensity * .18);
+    ctx.save();
+    ctx.filter = `saturate(${saturation}) brightness(${brightness}) contrast(${contrast})`;
+    ctx.drawImage(image, drawX, drawY, drawW, drawH);
+    ctx.restore();
+    // Camada grafite progressiva: preserva as cores e integra a foto à identidade FORJA.
+    const topAlpha = .16 + (intensity * .48);
+    const middleAlpha = .10 + (intensity * .42);
+    const bottomAlpha = .26 + (intensity * .58);
+    const shade = ctx.createLinearGradient(0, 0, 0, H);
+    shade.addColorStop(0, `rgba(3,5,6,${topAlpha})`);
+    shade.addColorStop(.48, `rgba(3,5,6,${middleAlpha})`);
+    shade.addColorStop(1, `rgba(3,5,6,${bottomAlpha})`);
+    ctx.fillStyle = shade; ctx.fillRect(0, 0, W, H);
+  }
+
+  // Moldura dupla e cantos técnicos, seguindo a proposta original.
+  ctx.strokeStyle = 'rgba(220,225,228,.34)'; ctx.lineWidth = 1; ctx.strokeRect(9, 9, W - 18, H - 18);
+  ctx.strokeStyle = lime; ctx.lineWidth = 1.5; ctx.strokeRect(22, 22, W - 44, H - 44);
+  ctx.lineWidth = 2.2; ctx.beginPath();
+  ctx.moveTo(22, 112); ctx.lineTo(22, 48); ctx.quadraticCurveTo(22, 22, 48, 22); ctx.lineTo(112, 22);
+  ctx.moveTo(W - 112, 22); ctx.lineTo(W - 48, 22); ctx.quadraticCurveTo(W - 22, 22, W - 22, 48); ctx.lineTo(W - 22, 112);
+  ctx.moveTo(22, H - 112); ctx.lineTo(22, H - 48); ctx.quadraticCurveTo(22, H - 22, 48, H - 22); ctx.lineTo(112, H - 22);
+  ctx.moveTo(W - 112, H - 22); ctx.lineTo(W - 48, H - 22); ctx.quadraticCurveTo(W - 22, H - 22, W - 22, H - 48); ctx.lineTo(W - 22, H - 112); ctx.stroke();
+
+  const stats = getForjaWorkoutShareStats(forjaShareWorkout);
+  const date = formatWorkoutDate(forjaShareWorkout.date || getLocalWorkoutDate());
+  const phrase = getDailyMotivationPhrase(state.user?.id);
+  const workoutName = String(forjaShareWorkout.name || 'TREINO CONCLUÍDO').toUpperCase();
+
+  // Símbolo oficial no topo, centralizado como na referência.
+  const logo = forjaShareLogoImage;
+  if (logo?.complete && logo.naturalWidth) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(163,230,53,.28)'; ctx.shadowBlur = 18;
+    ctx.drawImage(logo, 238, 36, 64, 64);
+    ctx.restore();
+  } else {
+    loadForjaShareLogo().then(() => { if (forjaShareCanvas === canvas) drawForjaWorkoutShareCard(); });
+  }
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = '#f8fafc'; ctx.font = '300 37px Arial, sans-serif'; ctx.fillText('F O R J A', W / 2, 145);
+  ctx.fillStyle = '#d4d4d8'; ctx.font = '11px Arial, sans-serif'; ctx.fillText('H I G H   P E R F O R M A N C E', W / 2, 169);
+  ctx.fillStyle = '#a1a1aa'; ctx.font = '11px Arial, sans-serif'; ctx.fillText(date.toUpperCase(), W / 2, 198);
+
+  ctx.strokeStyle = lime; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(55, 235); ctx.lineTo(112, 235); ctx.moveTo(W - 112, 235); ctx.lineTo(W - 55, 235); ctx.stroke();
+  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 17px Arial, sans-serif'; ctx.fillText('TREINO CONCLUÍDO', W / 2, 241);
+  ctx.fillStyle = '#a1a1aa'; ctx.font = '11px Arial, sans-serif';
+  const title = workoutName.length > 35 ? workoutName.slice(0, 34) + '…' : workoutName;
+  ctx.fillText(title, W / 2, 275);
+
+  const baseY = 370;
+  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 39px Arial, sans-serif';
+  ctx.fillText(String(stats.completedExercises), 105, baseY);
+  ctx.fillText(String(stats.completedSets), 270, baseY);
+  ctx.fillText(stats.volume.toLocaleString('pt-BR'), 435, baseY);
+  ctx.fillStyle = '#d4d4d8'; ctx.font = '11px Arial, sans-serif';
+  ctx.fillText('EXERCÍCIOS', 105, baseY + 27); ctx.fillText('SÉRIES', 270, baseY + 27); ctx.fillText('kg VOLUME', 435, baseY + 27);
+  ctx.strokeStyle = lime; ctx.lineWidth = 1.2; ctx.beginPath();
+  ctx.moveTo(188, baseY - 34); ctx.lineTo(188, baseY + 42); ctx.moveTo(352, baseY - 34); ctx.lineTo(352, baseY + 42); ctx.stroke();
+
+  // Destaque central de conquista: nome do treino, sem inventar recordes pessoais.
+  ctx.fillStyle = lime; ctx.font = 'bold 18px Arial, sans-serif'; ctx.fillText('SESSÃO FINALIZADA', W / 2, 520);
+  ctx.fillStyle = '#d4d4d8'; ctx.font = '12px Arial, sans-serif'; ctx.fillText('MAIS UM PASSO NA SUA EVOLUÇÃO', W / 2, 548);
+  ctx.strokeStyle = 'rgba(220,225,228,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(82, 590); ctx.lineTo(W - 82, 590); ctx.stroke();
+
+  ctx.fillStyle = '#f8fafc'; ctx.font = '11px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  const phraseLines = wrapCanvasText(ctx, phrase, W / 2, 650, W - 144, 22, 3);
+  ctx.fillStyle = '#a1a1aa'; ctx.font = '11px Arial, sans-serif'; ctx.fillText(getProfileDisplayName().toUpperCase().slice(0, 34), W / 2, 760);
+  ctx.fillStyle = '#d4d4d8'; ctx.font = '9px Arial, sans-serif'; ctx.fillText('A AUTENTICIDADE NUNCA SAI DE MODA.', W / 2, 875);
+  ctx.fillStyle = lime; ctx.font = '10px Arial, sans-serif'; ctx.fillText('F O R J A . A P P', W / 2, 910);
+  ctx.textAlign = 'start';
+}
+
+function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 3) {
+  const words = String(text || '').split(/\s+/);
+  let line = '', lines = [];
+  words.forEach(word => {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) { lines.push(line); line = word; }
+    else line = test;
+  });
+  if (line) lines.push(line);
+  lines.slice(0, maxLines).forEach((item, index) => ctx.fillText(item, x, y + index * lineHeight));
+  return Math.min(lines.length, maxLines);
+}
+
+async function getForjaWorkoutShareBlob() {
+  const canvas = forjaShareCanvas || document.getElementById('forjaWorkoutShareCanvas');
+  if (!canvas) throw new Error('Cartão indisponível.');
+
+  // Aguarda a logo terminar de carregar antes da exportação. Assim, ela não é
+  // desenhada depois do clique nem deixa o Canvas em estado inconsistente.
+  await loadForjaShareLogo();
+  if (forjaShareCanvas === canvas && forjaShareWorkout) drawForjaWorkoutShareCard();
+
+  return new Promise((resolve, reject) => {
+    try {
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error('Não foi possível gerar a imagem. Tente novamente.'));
+      }, 'image/png');
+    } catch (error) {
+      console.error('Falha ao exportar cartão FORJA:', error);
+      reject(new Error('O navegador bloqueou a exportação do cartão. Atualize a página e tente novamente.'));
+    }
+  });
+}
+
+async function downloadForjaWorkoutShare() {
+  try {
+    const blob = await getForjaWorkoutShareBlob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a'); link.href = url; link.download = 'FORJA-conquista.png';
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    FORJA.notify('Cartão FORJA preparado para salvar!');
+  } catch (err) { FORJA.notify(err.message || 'Não foi possível salvar o cartão.', {type:'error'}); }
+}
+
+async function shareForjaWorkoutCard() {
+  try {
+    const blob = await getForjaWorkoutShareBlob();
+    const file = new File([blob], 'FORJA-conquista.png', {type:'image/png'});
+    if (navigator.share && (!navigator.canShare || navigator.canShare({files:[file]}))) {
+      await navigator.share({files:[file], title:'Minha conquista FORJA', text:'Treino concluído!'});
+    } else {
+      await downloadForjaWorkoutShare();
+      FORJA.notify('Imagem salva. Agora você pode publicá-la nos Stories.');
+    }
+  } catch (err) {
+    if (err.name !== 'AbortError') FORJA.notify('Não foi possível abrir o compartilhamento. Tente salvar a imagem.', {type:'warning'});
+  }
+}
+
+window.openForjaWorkoutShare = openForjaWorkoutShare;
+window.drawForjaWorkoutShareCard = drawForjaWorkoutShareCard;
 
 function openWorkoutEditor(workoutId) {
   const workout = state.workouts.find(item => String(item.id || '') === String(workoutId));
@@ -2193,6 +2550,40 @@ function renderWorkoutEditorModal() {
   }).join('');
   modal.innerHTML = `<div class="mx-auto my-4 w-full max-w-2xl rounded-2xl border border-brand-lime/25 bg-[#111a25] p-4 shadow-2xl sm:p-5"><div class="flex items-start justify-between"><div><p class="text-[10px] font-mono font-bold tracking-[.2em] text-brand-lime">FORJA • HISTÓRICO</p><h2 class="mt-1 text-xl font-black text-white">Editar treino realizado</h2></div><button onclick="closeWorkoutEditor()" class="text-2xl text-slate-400">×</button></div><div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2"><label class="text-[10px] font-bold uppercase text-slate-400">Nome<input id="editWorkoutName" maxlength="70" value="${escapeEvaluationText(draft.name||'')}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white"></label><label class="text-[10px] font-bold uppercase text-slate-400">Data<input id="editWorkoutDate" type="date" value="${String(draft.date||'').slice(0,10)}" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-white"></label></div><div id="editWorkoutExercises" class="mt-4 space-y-3">${exerciseHtml || '<p class="text-xs text-slate-500">Nenhum exercício neste registro.</p>'}</div><div class="mt-4 rounded-xl border border-dashed border-slate-700 p-3"><label class="text-[10px] font-bold uppercase text-slate-400">Adicionar exercício do Arsenal</label><div class="mt-2 flex gap-2"><input id="editWorkoutAddExercise" list="exerciseSuggestionsList" placeholder="Digite o nome do exercício" class="min-w-0 flex-1 rounded-lg bg-slate-950 p-2.5 text-sm text-white"><button onclick="addWorkoutDraftExercise()" class="rounded-lg bg-brand-lime px-3 text-[10px] font-black text-black">ADICIONAR</button></div></div><div class="mt-5 grid grid-cols-2 gap-2"><button onclick="closeWorkoutEditor()" class="rounded-lg border border-slate-700 py-3 text-[10px] font-bold text-slate-300">CANCELAR</button><button onclick="saveWorkoutEditor()" class="rounded-lg bg-brand-lime py-3 text-[10px] font-black text-black">SALVAR ALTERAÇÕES</button></div></div>`;
   document.body.appendChild(modal);
+}
+
+async function deleteWorkoutRecord(workoutId) {
+  const workout = (state.workouts || []).find(item => String(item.id || '') === String(workoutId));
+  if (!workout) {
+    FORJA.notify('Não foi possível localizar este registro para exclusão.', { type: 'warning' });
+    return;
+  }
+
+  const workoutName = workout.name || 'Treino realizado';
+  if (!(await FORJA.confirm(`Deseja excluir o registro "${workoutName}"? Esta ação não poderá ser desfeita.`, {
+    title: 'Excluir treino',
+    confirmText: 'EXCLUIR'
+  }))) return;
+
+  if (supabaseClient && state.user && workout.id) {
+    const { error } = await supabaseClient
+      .from('workouts')
+      .delete()
+      .eq('id', workout.id)
+      .eq('user_id', state.user.id);
+
+    if (error) {
+      console.error('Erro ao excluir registro de treino:', error);
+      FORJA.notify('Não foi possível excluir o treino: ' + error.message, { type: 'warning' });
+      return;
+    }
+  }
+
+  state.workouts = (state.workouts || []).filter(item => String(item.id || '') !== String(workoutId));
+  state.xp = state.workouts.length * 150;
+  if (editingWorkoutId && String(editingWorkoutId) === String(workoutId)) closeWorkoutEditor();
+  renderAll();
+  FORJA.notify('Registro de treino excluído com sucesso.');
 }
 
 function closeWorkoutEditor() { document.getElementById('editWorkoutModal')?.remove(); editingWorkoutId = null; editingWorkoutDraft = null; }
@@ -2246,6 +2637,7 @@ async function saveWorkoutEditor() {
 
 // Ações chamadas pelos botões renderizados dinamicamente no histórico/editor.
 window.openWorkoutEditor = openWorkoutEditor;
+window.deleteWorkoutRecord = deleteWorkoutRecord;
 window.closeWorkoutEditor = closeWorkoutEditor;
 window.saveWorkoutEditor = saveWorkoutEditor;
 window.addWorkoutDraftExercise = addWorkoutDraftExercise;
