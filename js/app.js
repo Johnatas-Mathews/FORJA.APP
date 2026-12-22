@@ -2197,19 +2197,70 @@ function getForjaWorkoutShareStats(workout) {
   let completedSets = 0;
   let completedExercises = 0;
   let volume = 0;
+  let cardioDurationSeconds = 0;
+  let cardioDistanceKm = 0;
+  let cardioCalories = 0;
+  let cardioSteps = 0;
+  let strengthExercises = 0;
+  let cardioExercises = 0;
+  let completedStrengthExercises = 0;
+  let completedCardioExercises = 0;
+
   exercises.forEach(ex => {
+    const isCardio = ex?.type === 'cardio' || isCardioExercise(ex?.name || '');
+    if (isCardio) cardioExercises++; else strengthExercises++;
     let exerciseHasCompletedSet = false;
     (Array.isArray(ex.sets) ? ex.sets : []).forEach(set => {
       if (!set.completed) return;
-      completedSets++;
       exerciseHasCompletedSet = true;
-      const weight = Number(set.weight) || 0;
-      const reps = Number(set.reps) || 0;
-      if (weight > 0 && reps > 0) volume += weight * reps;
+      if (isCardio) {
+        const minutes = Number(set.timeMin) || 0;
+        const seconds = Number(set.timeSec) || 0;
+        cardioDurationSeconds += (minutes * 60) + seconds;
+        cardioDistanceKm += Number(set.distanceKm) || 0;
+        cardioCalories += Number(set.calories) || 0;
+        cardioSteps++;
+      } else {
+        completedSets++;
+        const weight = Number(set.weight) || 0;
+        const reps = Number(set.reps) || 0;
+        if (weight > 0 && reps > 0) volume += weight * reps;
+      }
     });
-    if (exerciseHasCompletedSet) completedExercises++;
+    if (exerciseHasCompletedSet) {
+      completedExercises++;
+      if (isCardio) completedCardioExercises++; else completedStrengthExercises++;
+    }
   });
-  return { completedExercises, completedSets, volume };
+
+  const hasCardio = cardioExercises > 0;
+  const hasStrength = strengthExercises > 0;
+  const activityType = hasCardio && hasStrength ? 'mixed' : (hasCardio ? 'cardio' : 'strength');
+  const cardioAverageSpeedKmh = cardioDurationSeconds > 0
+    ? cardioDistanceKm / (cardioDurationSeconds / 3600)
+    : 0;
+  const cardioPaceMinKm = cardioDistanceKm > 0 && cardioDurationSeconds > 0
+    ? (cardioDurationSeconds / 60) / cardioDistanceKm
+    : 0;
+  return {
+    activityType, completedExercises, completedStrengthExercises, completedCardioExercises, completedSets, volume,
+    cardioDurationSeconds, cardioDistanceKm, cardioCalories, cardioSteps,
+    cardioAverageSpeedKmh, cardioPaceMinKm
+  };
+}
+
+function formatForjaShareDuration(totalSeconds) {
+  const seconds = Math.max(0, Math.round(Number(totalSeconds) || 0));
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const remainder = seconds % 60;
+  return hours > 0
+    ? `${hours}h ${String(minutes).padStart(2, '0')}min`
+    : `${minutes}min ${String(remainder).padStart(2, '0')}s`;
+}
+
+function formatForjaShareMetric(value, digits = 1) {
+  return Number(value) > 0 ? Number(value).toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits }) : '—';
 }
 
 function openForjaWorkoutShare(workout) {
@@ -2437,30 +2488,66 @@ function drawForjaWorkoutShareCard() {
   ctx.fillStyle = '#a1a1aa'; ctx.font = '11px Arial, sans-serif'; ctx.fillText(date.toUpperCase(), W / 2, 198);
 
   ctx.strokeStyle = lime; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(55, 235); ctx.lineTo(112, 235); ctx.moveTo(W - 112, 235); ctx.lineTo(W - 55, 235); ctx.stroke();
-  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 17px Arial, sans-serif'; ctx.fillText('TREINO CONCLUÍDO', W / 2, 241);
+  const cardHeading = stats.activityType === 'cardio' ? 'CARDIO CONCLUÍDO' : (stats.activityType === 'mixed' ? 'TREINO MISTO CONCLUÍDO' : 'TREINO CONCLUÍDO');
+  ctx.fillStyle = '#f8fafc'; ctx.font = `bold ${stats.activityType === 'mixed' ? 15 : 17}px Arial, sans-serif`; ctx.fillText(cardHeading, W / 2, 241);
   ctx.fillStyle = '#a1a1aa'; ctx.font = '11px Arial, sans-serif';
   const title = workoutName.length > 35 ? workoutName.slice(0, 34) + '…' : workoutName;
   ctx.fillText(title, W / 2, 275);
 
-  const baseY = 370;
-  ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 39px Arial, sans-serif';
-  ctx.fillText(String(stats.completedExercises), 105, baseY);
-  ctx.fillText(String(stats.completedSets), 270, baseY);
-  ctx.fillText(stats.volume.toLocaleString('pt-BR'), 435, baseY);
-  ctx.fillStyle = '#d4d4d8'; ctx.font = '11px Arial, sans-serif';
-  ctx.fillText('EXERCÍCIOS', 105, baseY + 27); ctx.fillText('SÉRIES', 270, baseY + 27); ctx.fillText('kg VOLUME', 435, baseY + 27);
-  ctx.strokeStyle = lime; ctx.lineWidth = 1.2; ctx.beginPath();
-  ctx.moveTo(188, baseY - 34); ctx.lineTo(188, baseY + 42); ctx.moveTo(352, baseY - 34); ctx.lineTo(352, baseY + 42); ctx.stroke();
+  const drawMetric = (value, label, x, y, valueSize = 34) => {
+    ctx.fillStyle = '#f8fafc'; ctx.font = `bold ${valueSize}px Arial, sans-serif`; ctx.fillText(String(value), x, y);
+    ctx.fillStyle = '#d4d4d8'; ctx.font = '10px Arial, sans-serif'; ctx.fillText(label, x, y + 25);
+  };
+
+  if (stats.activityType === 'cardio') {
+    // Cardio usa somente métricas próprias: distância, duração, ritmo/velocidade e calorias.
+    const duration = formatForjaShareDuration(stats.cardioDurationSeconds);
+    const distance = stats.cardioDistanceKm > 0 ? `${formatForjaShareMetric(stats.cardioDistanceKm, 2)} km` : '—';
+    const calories = stats.cardioCalories > 0 ? `${Math.round(stats.cardioCalories).toLocaleString('pt-BR')} kcal` : '—';
+    const isRunning = (forjaShareWorkout.exercises || []).some(ex => /corrida|esteira|running/i.test(String(ex.name || '')));
+    const paceOrSpeed = stats.cardioPaceMinKm > 0 && isRunning
+      ? `${Math.floor(stats.cardioPaceMinKm)}:${String(Math.round((stats.cardioPaceMinKm % 1) * 60)).padStart(2, '0')} min/km`
+      : (stats.cardioAverageSpeedKmh > 0 ? `${formatForjaShareMetric(stats.cardioAverageSpeedKmh, 1)} km/h` : '—');
+    drawMetric(distance, 'DISTÂNCIA', 105, 370, 31);
+    drawMetric(duration, 'DURAÇÃO', 270, 370, duration.length > 9 ? 25 : 31);
+    drawMetric(calories, 'CALORIAS', 435, 370, 31);
+    ctx.strokeStyle = lime; ctx.lineWidth = 1.2; ctx.beginPath();
+    ctx.moveTo(188, 336); ctx.lineTo(188, 412); ctx.moveTo(352, 336); ctx.lineTo(352, 412); ctx.stroke();
+    ctx.fillStyle = lime; ctx.font = 'bold 13px Arial, sans-serif'; ctx.fillText(isRunning ? 'RITMO MÉDIO' : 'VELOCIDADE MÉDIA', W / 2, 465);
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 25px Arial, sans-serif'; ctx.fillText(paceOrSpeed, W / 2, 500);
+  } else if (stats.activityType === 'mixed') {
+    // Treino misto mantém os dois conjuntos de métricas em blocos separados.
+    ctx.fillStyle = lime; ctx.font = 'bold 12px Arial, sans-serif'; ctx.fillText('MUSCULAÇÃO', W / 2, 330);
+    drawMetric(String(stats.completedStrengthExercises), 'EXERCÍCIOS', 105, 375, 29);
+    drawMetric(String(stats.completedSets), 'SÉRIES', 270, 375, 29);
+    drawMetric(`${Math.round(stats.volume).toLocaleString('pt-BR')} kg`, 'VOLUME', 435, 375, 27);
+    ctx.strokeStyle = 'rgba(220,225,228,.45)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(82, 430); ctx.lineTo(W - 82, 430); ctx.stroke();
+    ctx.fillStyle = lime; ctx.font = 'bold 12px Arial, sans-serif'; ctx.fillText('CARDIO', W / 2, 465);
+    const mixedDuration = formatForjaShareDuration(stats.cardioDurationSeconds);
+    drawMetric(stats.cardioDistanceKm > 0 ? `${formatForjaShareMetric(stats.cardioDistanceKm, 2)} km` : '—', 'DISTÂNCIA', 105, 510, 24);
+    drawMetric(mixedDuration, 'DURAÇÃO', 270, 510, mixedDuration.length > 9 ? 21 : 24);
+    drawMetric(stats.cardioCalories > 0 ? `${Math.round(stats.cardioCalories)} kcal` : '—', 'CALORIAS', 435, 510, 24);
+  } else {
+    const baseY = 370;
+    ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 39px Arial, sans-serif';
+    ctx.fillText(String(stats.completedExercises), 105, baseY);
+    ctx.fillText(String(stats.completedSets), 270, baseY);
+    ctx.fillText(stats.volume.toLocaleString('pt-BR'), 435, baseY);
+    ctx.fillStyle = '#d4d4d8'; ctx.font = '11px Arial, sans-serif';
+    ctx.fillText('EXERCÍCIOS', 105, baseY + 27); ctx.fillText('SÉRIES', 270, baseY + 27); ctx.fillText('kg VOLUME', 435, baseY + 27);
+    ctx.strokeStyle = lime; ctx.lineWidth = 1.2; ctx.beginPath();
+    ctx.moveTo(188, baseY - 34); ctx.lineTo(188, baseY + 42); ctx.moveTo(352, baseY - 34); ctx.lineTo(352, baseY + 42); ctx.stroke();
+  }
 
   // Destaque central de conquista: nome do treino, sem inventar recordes pessoais.
-  ctx.fillStyle = lime; ctx.font = 'bold 18px Arial, sans-serif'; ctx.fillText('SESSÃO FINALIZADA', W / 2, 520);
-  ctx.fillStyle = '#d4d4d8'; ctx.font = '12px Arial, sans-serif'; ctx.fillText('MAIS UM PASSO NA SUA EVOLUÇÃO', W / 2, 548);
+  ctx.fillStyle = lime; ctx.font = 'bold 18px Arial, sans-serif'; ctx.fillText('SESSÃO FINALIZADA', W / 2, 600);
+  ctx.fillStyle = '#d4d4d8'; ctx.font = '12px Arial, sans-serif'; ctx.fillText('MAIS UM PASSO NA SUA EVOLUÇÃO', W / 2, 628);
   ctx.strokeStyle = 'rgba(220,225,228,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(82, 590); ctx.lineTo(W - 82, 590); ctx.stroke();
 
   ctx.fillStyle = '#f8fafc'; ctx.font = '11px Arial, sans-serif';
   ctx.textAlign = 'center';
-  const phraseLines = wrapCanvasText(ctx, phrase, W / 2, 650, W - 144, 22, 3);
-  ctx.fillStyle = '#a1a1aa'; ctx.font = '11px Arial, sans-serif'; ctx.fillText(getProfileDisplayName().toUpperCase().slice(0, 34), W / 2, 760);
+  const phraseLines = wrapCanvasText(ctx, phrase, W / 2, 715, W - 144, 22, 3);
+  ctx.fillStyle = '#a1a1aa'; ctx.font = '11px Arial, sans-serif'; ctx.fillText(getProfileDisplayName().toUpperCase().slice(0, 34), W / 2, 815);
   ctx.fillStyle = '#d4d4d8'; ctx.font = '9px Arial, sans-serif'; ctx.fillText('A AUTENTICIDADE NUNCA SAI DE MODA.', W / 2, 875);
   ctx.fillStyle = lime; ctx.font = '10px Arial, sans-serif'; ctx.fillText('F O R J A . A P P', W / 2, 910);
   ctx.textAlign = 'start';
