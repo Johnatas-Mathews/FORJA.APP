@@ -1348,24 +1348,85 @@ function showExerciseDetail(exerciseId) {
   if (musclesEl) musclesEl.textContent = ex.muscles;
   if (tipsEl) tipsEl.textContent = ex.tips;
 
-  const detailImg = document.getElementById("detailExerciseImg");
-  if (detailImg) {
-    if (animationInterval) clearInterval(animationInterval);
+  let detailMedia = document.getElementById("detailExerciseImg");
+  if (detailMedia) {
+    if (animationInterval) {
+      clearInterval(animationInterval);
+      animationInterval = null;
+    }
 
-    if (ex.img && ex.img.includes('/0.jpg')) {
-      const baseUrl = ex.img.replace('/0.jpg', '');
-      let frame = 0;
-      detailImg.src = `${baseUrl}/${frame}.jpg`;
-      animationInterval = setInterval(() => {
-        frame = frame === 0 ? 1 : 0;
-        detailImg.src = `${baseUrl}/${frame}.jpg`;
-      }, 800);
+    // A capa continua vindo de ex.img; quando existir ex.video, ele é usado
+    // somente na visualização detalhada do exercício.
+    const mediaSrc = String(ex.video || ex.img || '').trim();
+    const isVideo = /\.mp4(?:[?#].*)?$/i.test(mediaSrc);
+
+    // Mantém o mesmo espaço visual do modal e troca apenas o elemento de mídia.
+    if (isVideo && detailMedia.tagName !== 'VIDEO') {
+      const video = document.createElement('video');
+      video.id = 'detailExerciseImg';
+      video.className = detailMedia.className;
+      video.style.cssText = detailMedia.style.cssText;
+      video.setAttribute('aria-label', `Demonstração em vídeo: ${ex.name}`);
+      detailMedia.replaceWith(video);
+      detailMedia = video;
+    } else if (!isVideo && detailMedia.tagName !== 'IMG') {
+      const image = document.createElement('img');
+      image.id = 'detailExerciseImg';
+      image.className = detailMedia.className;
+      image.style.cssText = detailMedia.style.cssText;
+      image.alt = `Demonstração: ${ex.name}`;
+      detailMedia.replaceWith(image);
+      detailMedia = image;
+    }
+
+    if (isVideo) {
+      detailMedia.pause();
+      detailMedia.onerror = () => {
+        const fallback = document.createElement('img');
+        fallback.id = 'detailExerciseImg';
+        fallback.className = detailMedia.className;
+        fallback.style.cssText = detailMedia.style.cssText;
+        fallback.alt = 'Vídeo indisponível';
+        fallback.src = DEFAULT_FALLBACK_IMG;
+        detailMedia.replaceWith(fallback);
+      };
+      detailMedia.controls = true;
+      detailMedia.autoplay = true;
+      detailMedia.loop = true;
+      detailMedia.muted = true;
+      detailMedia.playsInline = true;
+      detailMedia.preload = 'metadata';
+      detailMedia.src = mediaSrc;
+      detailMedia.load();
+      const playPromise = detailMedia.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          // Alguns navegadores bloqueiam autoplay; os controles permitem iniciar manualmente.
+        });
+      }
     } else {
-      detailImg.onerror = function() {
+      detailMedia.onerror = function() {
         this.onerror = null;
         this.src = DEFAULT_FALLBACK_IMG;
       };
-      detailImg.src = ex.img;
+
+      // Aceita /0.jpg + /1.jpg do Free Exercise DB ou um segundo arquivo em img2.
+      // GIFs continuam animados nativamente pelo navegador.
+      const image1 = String(ex.img || '').trim();
+      const image2 = ex.img2 || (image1 && image1.match(/\/0\.jpg(?:\?.*)?$/)
+        ? image1.replace(/\/0\.jpg(\?.*)?$/, '/1.jpg$1')
+        : null);
+
+      if (image1 && image2) {
+        let showSecondFrame = false;
+        detailMedia.src = image1;
+        animationInterval = setInterval(() => {
+          showSecondFrame = !showSecondFrame;
+          detailMedia.src = showSecondFrame ? image2 : image1;
+        }, 900);
+      } else {
+        detailMedia.src = image1 || DEFAULT_FALLBACK_IMG;
+      }
     }
   }
 
@@ -1374,7 +1435,16 @@ function showExerciseDetail(exerciseId) {
 }
 
 function closeExerciseDetailModal() {
-  if (animationInterval) clearInterval(animationInterval);
+  if (animationInterval) {
+    clearInterval(animationInterval);
+    animationInterval = null;
+  }
+  const detailMedia = document.getElementById("detailExerciseImg");
+  if (detailMedia && detailMedia.tagName === 'VIDEO') {
+    detailMedia.pause();
+    detailMedia.removeAttribute('src');
+    detailMedia.load();
+  }
   const modalDetail = document.getElementById("modalExerciseDetail");
   if (modalDetail) modalDetail.classList.add("hidden");
 }
@@ -2282,14 +2352,14 @@ function openForjaWorkoutShare(workout) {
         <p class="text-xs leading-relaxed text-slate-400">Quer transformar esse resultado em um cartão para compartilhar?</p>
         <div class="grid grid-cols-2 gap-2" role="group" aria-label="Escolha o tipo de cartão">
           <button type="button" id="forjaShareWithPhoto" aria-pressed="false" class="min-h-[58px] rounded-xl border border-slate-700 bg-slate-900 px-3 py-3 text-[10px] font-bold tracking-wider text-slate-300 transition-all duration-200 hover:border-brand-lime/70 hover:text-white focus:outline-none focus:ring-2 focus:ring-brand-lime/60">
-            <span class="block text-base leading-none">＋</span><span class="mt-1 block">COM MINHA FOTO</span>
+            <span class="block text-base leading-none">＋</span><span class="mt-1 block">ADICIONAR FOTO</span>
           </button>
           <button type="button" id="forjaShareWithoutPhoto" aria-pressed="true" class="min-h-[58px] rounded-xl border border-brand-lime bg-brand-lime/10 px-3 py-3 text-[10px] font-bold tracking-wider text-brand-lime transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-brand-lime/60">
             <span class="block text-base leading-none">◈</span><span class="mt-1 block">SEM FOTO</span>
           </button>
         </div>
         <p id="forjaShareModeHint" class="text-center text-[10px] text-slate-500">Cartão sem fotografia selecionado.</p>
-        <input id="forjaSharePhotoInput" type="file" accept="image/*" capture="user" class="hidden">
+        <input id="forjaSharePhotoInput" type="file" accept="image/*" class="hidden">
         <p id="forjaSharePhotoHint" class="hidden text-[10px] leading-relaxed text-slate-400">Arraste a foto na prévia para posicioná-la. Use o controle para aproximar ou afastar.</p>
         <div class="mx-auto w-full max-w-[270px] overflow-hidden rounded-xl border border-slate-700 bg-black">
           <canvas id="forjaWorkoutShareCanvas" width="1080" height="1920" class="block h-auto w-full touch-none" style="touch-action:none;cursor:grab"></canvas>
@@ -2548,7 +2618,7 @@ function drawForjaWorkoutShareCard() {
   ctx.textAlign = 'center';
   const phraseLines = wrapCanvasText(ctx, phrase, W / 2, 715, W - 144, 22, 3);
   ctx.fillStyle = '#a1a1aa'; ctx.font = '11px Arial, sans-serif'; ctx.fillText(getProfileDisplayName().toUpperCase().slice(0, 34), W / 2, 815);
-  ctx.fillStyle = '#d4d4d8'; ctx.font = '9px Arial, sans-serif'; ctx.fillText('A AUTENTICIDADE NUNCA SAI DE MODA.', W / 2, 875);
+  
   ctx.fillStyle = lime; ctx.font = '10px Arial, sans-serif'; ctx.fillText('F O R J A . A P P', W / 2, 910);
   ctx.textAlign = 'start';
 }

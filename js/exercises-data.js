@@ -78,8 +78,8 @@ window.EXERCISE_DATABASE = [
 
   // ================= PEITO - EXPANSÃO DO CATÁLOGO =================
   {
-    "id": "supino-maquina-articulada",
-    "name": "Supino na Máquina Articulada",
+    "id": "supino-reto-maquina-articulada",
+    "name": "Supino reto na Máquina Articulada",
     "group": "Peito",
     "equipment": "Máquina de supino",
     "muscles": "Peitoral maior, tríceps, deltoide anterior",
@@ -87,7 +87,8 @@ window.EXERCISE_DATABASE = [
     "type": "strength",
     "level": "intermediario",
     "movementType": "composto",
-    "img": "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Lever_Chest_Press/0.jpg"
+    "img": "assets/exercises/supino-reto-articulada-capa.jpeg",
+    "video": "assets/exercises/supino reto na maquina articulada.mp4"
   },
   {
     "id": "supino-maquina-convergente",
