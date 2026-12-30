@@ -795,6 +795,7 @@ function renderWorkoutsHistory() {
   [...state.workouts]
     .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")))
     .forEach(wk => {
+      const workoutIndex = state.workouts.indexOf(wk);
       const exercises = Array.isArray(wk.exercises) ? wk.exercises : [];
       const exercisesCount = exercises.length;
       const durationMin = wk.duration_min || 50;
@@ -848,11 +849,12 @@ function renderWorkoutsHistory() {
             <span class="text-[9px] text-brand-lime">VER DETALHES ▼</span>
           </div>
         </summary>
-        <div class="mt-3 pt-3 border-t border-slate-800 space-y-2">${exerciseDetails}</div>
-        <div class="mt-3 flex flex-wrap justify-end gap-2">
+        <div class="mt-3 flex flex-wrap justify-start gap-2">
+          <button type="button" onclick="openForjaWorkoutShareFromHistory(${workoutIndex})" class="rounded-lg border border-brand-lime/40 bg-brand-lime/10 px-3 py-2 text-[10px] font-bold tracking-wider text-brand-lime hover:bg-brand-lime hover:text-black">COMPARTILHAR</button>
+          <button type="button" onclick='openWorkoutEditor("${String(wk.id || "").replace(/[^a-zA-Z0-9-]/g, "")}")' class="rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-[10px] font-bold tracking-wider text-slate-300 hover:bg-slate-700">EDITAR REGISTRO</button>
           <button type="button" onclick='deleteWorkoutRecord("${String(wk.id || "").replace(/[^a-zA-Z0-9-]/g, "")}")' class="rounded-lg border border-red-900/60 bg-red-950/20 px-3 py-2 text-[10px] font-bold tracking-wider text-red-400 hover:bg-red-900/40">EXCLUIR TREINO</button>
-          <button type="button" onclick='openWorkoutEditor("${String(wk.id || "").replace(/[^a-zA-Z0-9-]/g, "")}")' class="rounded-lg border border-brand-lime/40 bg-brand-lime/10 px-3 py-2 text-[10px] font-bold tracking-wider text-brand-lime hover:bg-brand-lime hover:text-black">EDITAR REGISTRO</button>
         </div>
+        <div class="mt-3 pt-3 border-t border-slate-800 space-y-2">${exerciseDetails}</div>
       `;
       container.appendChild(div);
     });
@@ -2345,11 +2347,11 @@ function openForjaWorkoutShare(workout) {
   modal.innerHTML = `
     <section class="mx-auto my-3 w-full max-w-lg overflow-hidden rounded-2xl border border-slate-700 bg-[#101419] shadow-2xl">
       <header class="flex items-center justify-between border-b border-white/10 px-4 py-3">
-        <div><p class="text-[9px] font-mono tracking-[.22em] text-brand-lime">FORJA · CONQUISTA</p><h2 class="mt-1 text-lg font-bold text-white">Seu treino foi concluído</h2></div>
+        <div><p class="text-[9px] font-mono tracking-[.22em] text-brand-lime">FORJA · CONQUISTA</p><h2 class="mt-1 text-lg font-bold text-white">Compartilhe seu treino</h2></div>
         <button type="button" id="forjaShareClose" class="h-9 w-9 rounded-full border border-slate-700 text-xl text-slate-400" aria-label="Fechar">×</button>
       </header>
       <div class="space-y-3 p-4">
-        <p class="text-xs leading-relaxed text-slate-400">Quer transformar esse resultado em um cartão para compartilhar?</p>
+        <p class="text-xs leading-relaxed text-slate-400">Transforme esse resultado em um cartão FORJA para compartilhar.</p>
         <div class="grid grid-cols-2 gap-2" role="group" aria-label="Escolha o tipo de cartão">
           <button type="button" id="forjaShareWithPhoto" aria-pressed="false" class="min-h-[58px] rounded-xl border border-slate-700 bg-slate-900 px-3 py-3 text-[10px] font-bold tracking-wider text-slate-300 transition-all duration-200 hover:border-brand-lime/70 hover:text-white focus:outline-none focus:ring-2 focus:ring-brand-lime/60">
             <span class="block text-base leading-none">＋</span><span class="mt-1 block">ADICIONAR FOTO</span>
@@ -2687,6 +2689,15 @@ async function shareForjaWorkoutCard() {
 window.openForjaWorkoutShare = openForjaWorkoutShare;
 window.drawForjaWorkoutShareCard = drawForjaWorkoutShareCard;
 
+function openForjaWorkoutShareFromHistory(workoutIndex) {
+  const workout = state.workouts[Number(workoutIndex)];
+  if (!workout) {
+    FORJA.notify('Não foi possível localizar este treino no histórico.', { type: 'warning' });
+    return;
+  }
+  openForjaWorkoutShare(workout);
+}
+
 function openWorkoutEditor(workoutId) {
   const workout = state.workouts.find(item => String(item.id || '') === String(workoutId));
   if (!workout) { FORJA.notify('Não foi possível localizar este registro para edição.'); return; }
@@ -2794,6 +2805,7 @@ async function saveWorkoutEditor() {
 
 // Ações chamadas pelos botões renderizados dinamicamente no histórico/editor.
 window.openWorkoutEditor = openWorkoutEditor;
+window.openForjaWorkoutShareFromHistory = openForjaWorkoutShareFromHistory;
 window.deleteWorkoutRecord = deleteWorkoutRecord;
 window.closeWorkoutEditor = closeWorkoutEditor;
 window.saveWorkoutEditor = saveWorkoutEditor;
